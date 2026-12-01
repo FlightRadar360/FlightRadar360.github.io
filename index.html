@@ -2448,10 +2448,6 @@
           <h3>Flight information</h3>
           <dl class="flight-details-fields" data-flight-details-fields></dl>
         </section>
-        <section class="flight-details-section" aria-label="Aircraft position">
-          <h3>Position</h3>
-          <dl class="flight-details-fields" data-flight-position-fields></dl>
-        </section>
         <button class="flight-link-button" type="button" data-flight-link>Flight Link</button>
         <div class="flight-details-updated">Updated <time data-flight-updated></time></div>
       </aside>
@@ -2661,7 +2657,6 @@
       const flightDetailsPanel = document.querySelector(".flight-details");
       const flightDetailsTitle = document.querySelector("[data-flight-details-title]");
       const flightDetailsFields = document.querySelector("[data-flight-details-fields]");
-      const flightPositionFields = document.querySelector("[data-flight-position-fields]");
       const flightStatusValue = document.querySelector("[data-flight-status]");
       const flightUpdatedAt = document.querySelector("[data-flight-updated]");
       const flightDetailsClose = document.querySelector("[data-close-flight]");
@@ -3789,7 +3784,6 @@
           flightDetailsPanel.setAttribute("aria-hidden", "true");
           flightDetailsTitle.textContent = "Flight details";
           flightDetailsFields.replaceChildren();
-          flightPositionFields.replaceChildren();
           flightStatusValue.textContent = "Insufficient live data";
           flightUpdatedAt.textContent = "";
           flightUpdatedAt.removeAttribute("datetime");
@@ -3816,9 +3810,6 @@
           Number.isFinite(aircraft.speedKnots)
             ? ["Speed", `${formatSpeed(aircraft.speedKnots)} IAS`]
             : null,
-          Number.isFinite(aircraft.groundSpeedKnots) && aircraft.groundSpeedKnots <= maxReportedSpeedKnots
-            ? ["Ground speed (est.)", formatSpeed(aircraft.groundSpeedKnots)]
-            : null,
           verticalRatePerMinute !== null
             ? [
                 "Vertical rate",
@@ -3830,14 +3821,9 @@
                 "Heading",
                 `${headingDegrees.toString().padStart(3, "0")}° ${headingDirections[Math.round(aircraft.heading / 45) % 8]}`
               ]
-            : null,
-          aircraft.gearDown !== null ? ["Landing gear", aircraft.gearDown ? "Down" : "Up"] : null
+            : null
         ];
         renderFlightDetailRows(flightDetailsFields, flightRows);
-        renderFlightDetailRows(flightPositionFields, [
-          ["Latitude", `${aircraft.latitude.toFixed(5)}°`],
-          ["Longitude", `${aircraft.longitude.toFixed(5)}°`]
-        ]);
         flightStatusValue.textContent = aircraft.flightStatus || "Insufficient live data";
         const updatedAt = new Date(aircraft.lastSeenAt);
         flightUpdatedAt.textContent = updatedAt.toLocaleTimeString([], {
