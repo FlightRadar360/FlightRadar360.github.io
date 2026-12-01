@@ -98,6 +98,10 @@
         cursor: pointer;
       }
 
+      .flight-link-button[hidden] {
+        display: none;
+      }
+
       .account-trigger {
         max-width: 190px;
       }
@@ -2350,6 +2354,14 @@
         </section>
         <section class="settings-panel" id="settings-panel-visibility" role="tabpanel" aria-labelledby="settings-tab-visibility" data-settings-panel="visibility" hidden>
           <p class="settings-section-title">Map overlays</p>
+          <label class="settings-select-row">
+            <span class="settings-select-copy"><strong>Foo users</strong><small>Show all users, only Foo, or everyone except Foo.</small></span>
+            <select class="settings-select" data-setting="aircraftFilter" aria-label="Filter Foo users">
+              <option value="all">All users</option>
+              <option value="foo">Foo only</option>
+              <option value="non-foo">Non-Foo only</option>
+            </select>
+          </label>
           <label class="settings-option">
             <span class="settings-option-copy"><strong>ATC view</strong><small>Use the gray map and blue aircraft.</small></span>
             <span class="settings-switch"><input type="checkbox" data-setting="atcView" aria-label="ATC view"><span class="settings-switch-track"></span></span>
@@ -2465,6 +2477,7 @@
         showPilotCount: true,
         showSearch: true,
         showCallsignHover: true,
+        aircraftFilter: "all",
         speedUnit: "kts",
         altitudeUnit: "ft",
         followSelectedFlight: false
@@ -2507,6 +2520,9 @@
           }
           if (["ft", "m"].includes(stored.altitudeUnit)) {
             savedSettings.altitudeUnit = stored.altitudeUnit;
+          }
+          if (["all", "foo", "non-foo"].includes(stored.aircraftFilter)) {
+            savedSettings.aircraftFilter = stored.aircraftFilter;
           }
         } catch (error) {
           console.error("Unable to read saved FlightRadar360 settings", error);
@@ -2685,6 +2701,18 @@
         else map.removeLayer(aircraftLayer);
         if (activeMapMode === "connected") connectedAircraftLayer.addTo(map);
         else map.removeLayer(connectedAircraftLayer);
+      }
+
+      function hasFooIdentity(aircraft) {
+        return [aircraft?.username, aircraft?.callsign].some(
+          value => typeof value === "string" && value.trim().toLocaleLowerCase() === "foo"
+        );
+      }
+
+      function passesAircraftFilter(aircraft) {
+        if (settings.aircraftFilter === "foo") return hasFooIdentity(aircraft);
+        if (settings.aircraftFilter === "non-foo") return !hasFooIdentity(aircraft);
+        return true;
       }
 
       function syncMapModeControls() {
@@ -2990,6 +3018,7 @@
               aircraft.longitude < -180 || aircraft.longitude > 180 ||
               !Number.isFinite(Date.parse(aircraft.updated_at))
             ) continue;
+            if (!passesAircraftFilter(aircraft)) continue;
 
             visibleIds.add(aircraft.user_id);
             let marker = connectedAircraftMarkers.get(aircraft.user_id);
@@ -3111,6 +3140,16 @@
           case "basemap":
             setBasemap(value);
             break;
+          case "aircraftFilter":
+            renderAircraftMarkers();
+            if (!callsignResults.hidden) renderCallsignResults();
+            for (const [userId, marker] of connectedAircraftMarkers) {
+              if (passesAircraftFilter({ callsign: marker.options.title })) continue;
+              connectedAircraftLayer.removeLayer(marker);
+              connectedAircraftMarkers.delete(userId);
+            }
+            if (activeMapMode === "connected") void refreshConnectedAircraft();
+            break;
           case "showAircraft":
             syncAircraftLayerVisibility();
             scheduleAtcLabels();
@@ -3188,8 +3227,8 @@
         });
       });
       settingsControls.forEach(control => control.addEventListener("change", handleSettingChange));
-      function resetMapView() {
-        map.setView([20, 0], 2, { animate: true });
+      function resetMapView(animate = true) {
+        map.setView([20, 0], 2, { animate });
       }
 
       document.querySelector("[data-reset-map-view]").addEventListener("click", resetMapView);
@@ -3520,6 +3559,10 @@
           showAccountStatus("Select a flight before creating a Flight Link.");
           return;
         }
+        if (hasFooIdentity(aircraft)) {
+          showAccountStatus("Flight Links are unavailable for Foo users.");
+          return;
+        }
 
         const shareUrl = new URL(window.location.href);
         shareUrl.searchParams.set("flight", aircraft.callsign);
@@ -3596,6 +3639,7 @@
 
         const matches = [...aircraftData.values()]
           .filter(aircraft =>
+            passesAircraftFilter(aircraft) &&
             aircraft.callsign &&
             aircraft.callsign.toLocaleLowerCase().includes(query)
           )
@@ -3640,7 +3684,7 @@
 
       function focusAircraft(id) {
         const aircraft = aircraftData.get(id);
-        if (!aircraft) {
+        if (!aircraft || !passesAircraftFilter(aircraft)) {
           renderCallsignResults();
           return;
         }
@@ -3671,7 +3715,8 @@
         if (!callsign) return;
         callsignSearch.value = callsign;
         const target = [...aircraftData.values()].find(
-          aircraft => aircraft.callsign?.toLocaleLowerCase() === callsign.toLocaleLowerCase()
+          aircraft => passesAircraftFilter(aircraft) &&
+            aircraft.callsign?.toLocaleLowerCase() === callsign.toLocaleLowerCase()
         );
         if (!target) {
           lastHandledSharedFlight = null;
@@ -3738,7 +3783,7 @@
 
       function updateFlightDetailsPanel() {
         const aircraft = selectedAircraftId === null ? null : aircraftData.get(selectedAircraftId);
-        if (!aircraft) {
+        if (!aircraft || !passesAircraftFilter(aircraft)) {
           selectedAircraftId = null;
           flightDetailsPanel.classList.remove("is-open");
           flightDetailsPanel.setAttribute("aria-hidden", "true");
@@ -3748,9 +3793,11 @@
           flightStatusValue.textContent = "Insufficient live data";
           flightUpdatedAt.textContent = "";
           flightUpdatedAt.removeAttribute("datetime");
+          flightLinkButton.hidden = true;
           return;
         }
 
+        flightLinkButton.hidden = hasFooIdentity(aircraft);
         flightDetailsPanel.classList.add("is-open");
         flightDetailsPanel.setAttribute("aria-hidden", "false");
         flightDetailsTitle.textContent = aircraft.callsign || "Flight details";
@@ -3864,12 +3911,21 @@
         }
         if (latitude === 0 && longitude === 0 && altitude === 0 && heading === 0) return null;
 
+        const username = [
+          user.username,
+          user.name,
+          user.nm,
+          user.un,
+          user.acid
+        ].find(value => typeof value === "string" && value.trim())?.trim() ?? null;
+
         return {
           id,
           latitude,
           longitude,
           heading: ((heading % 360) + 360) % 360,
           callsign: typeof user.cs === "string" && user.cs.trim() ? user.cs.trim() : null,
+          username,
           aircraftTypeId: user.ac == null || String(user.ac).trim() === "" ? null : String(user.ac),
           altitudeMeters: altitude,
           verticalSpeedMetersPerSecond: Array.isArray(user.ve) && user.ve[2] != null &&
@@ -4067,6 +4123,7 @@
       function renderAircraftMarkers() {
         const bounds = map.getBounds().pad(0.1);
         const visibleAircraft = [...aircraftData.entries()].filter(([, aircraft]) =>
+          passesAircraftFilter(aircraft) &&
           bounds.contains([aircraft.latitude, aircraft.longitude])
         );
         const visibleIds = new Set();
@@ -4161,7 +4218,9 @@
         }
         restoreAircraftFromHash();
         if (!callsignResults.hidden) renderCallsignResults();
-        return snapshotAircraftIds.size;
+        return [...snapshotAircraftIds].filter(id =>
+          passesAircraftFilter(aircraftData.get(id))
+        ).length;
       }
 
       async function loadAircraftTypeNames() {
@@ -4267,6 +4326,7 @@
             ? "radar"
             : "home";
 
+        const enteringRadar = requestedPage === "radar" && activeSitePage !== "radar";
         if (requestedPage !== activeSitePage) {
           activeSitePage = requestedPage;
         }
@@ -4295,6 +4355,7 @@
         if (requestedPage === "radar") {
           window.requestAnimationFrame(() => {
             map.invalidateSize({ pan: false });
+            if (enteringRadar) resetMapView(false);
             syncMapModeControls();
             startRadarFeeds();
           });
