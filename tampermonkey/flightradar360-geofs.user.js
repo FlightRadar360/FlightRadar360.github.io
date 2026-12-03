@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FlightRadar360 GeoFS Flight Details
 // @namespace    https://flightradar360.github.io/
-// @version      1.3.1
+// @version      1.4.0
 // @description  Share GeoFS flight details and position with the FlightRadar360 connected-users map.
 // @homepageURL  https://flightradar360.github.io/
 // @downloadURL  https://flightradar360.github.io/tampermonkey/flightradar360-geofs.user.js
@@ -13,6 +13,7 @@
 // @resource     FlightRadar360Config https://flightradar360.github.io/flight-radar360-config.js
 // @grant        GM_getValue
 // @grant        GM_getResourceText
+// @grant        GM_deleteValue
 // @grant        GM_setValue
 // @grant        unsafeWindow
 // ==/UserScript==
@@ -412,8 +413,27 @@
       throw new Error("The Supabase client could not be loaded. Check that Tampermonkey loaded the @require script.");
     }
     if (!sharingClient) {
+      const authStoragePrefix = `flightradar360-supabase-auth:${new URL(config.supabaseUrl).hostname}:`;
+      const authStorage = {
+        getItem: async key => {
+          const value = await GM_getValue(`${authStoragePrefix}${key}`, null);
+          return typeof value === "string" ? value : null;
+        },
+        setItem: async (key, value) => {
+          await GM_setValue(`${authStoragePrefix}${key}`, value);
+        },
+        removeItem: async key => {
+          await GM_deleteValue(`${authStoragePrefix}${key}`);
+        }
+      };
       sharingClient = supabaseApi.createClient(config.supabaseUrl, config.supabaseAnonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false,
+          storageKey: "flightradar360-supabase-auth-v1",
+          storage: authStorage
+        }
       });
     }
 
