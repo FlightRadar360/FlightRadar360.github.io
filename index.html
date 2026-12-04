@@ -2274,7 +2274,10 @@
               the live position and heading updates; turns and climbs are visualized from the available
               flight data. The globe uses a smooth ellipsoid rather than elevation terrain, and aircraft
               motion reflects the latest data from the selected live feed. The camera follows a live
-              aircraft; drag to orbit around it, and click another aircraft to switch focus.
+              aircraft; drag to orbit around it, and click another aircraft to switch focus. Matching
+              aircraft types use low-poly models from the
+              <a href="https://github.com/GoLocalNear/livetaiwan-aircraft-models" target="_blank" rel="noopener noreferrer">GPL-2.0-or-later aircraft model collection</a>;
+              unsupported types keep a direction marker instead of showing the wrong aircraft.
             </p>
           </article>
           <article class="docs-card" data-reveal>
@@ -2741,11 +2744,73 @@
       const aircraftMarkers = new Map();
       const aircraftData = new Map();
       const aircraftTypeNames = new Map();
-      const globeAircraftModelUrl =
-        "https://cdn.jsdelivr.net/gh/CesiumGS/cesium@1.127/Apps/SampleData/models/CesiumAir/Cesium_Air.glb";
+      const globeAircraftModelsBaseUrl =
+        "https://cdn.jsdelivr.net/gh/GoLocalNear/livetaiwan-aircraft-models@00d6a934afba5314e81d5b40a99f5aacdb51b953/models";
+      const globeAircraftModelRules = [
+        [/\bairbus\s+a318\b/i, "flightairmap/A318.glb"],
+        [/\bairbus\s+a319\b/i, "flightairmap/A319.glb"],
+        [/\bairbus\s+a320(?:neo)?\b/i, "flightairmap/A320.glb"],
+        [/\bairbus\s+a321(?:neo)?\b/i, "flightairmap/A321.glb"],
+        [/\bairbus\s+a330[- ]?200\b/i, "flightairmap/A332.glb"],
+        [/\bairbus\s+a330[- ]?300\b/i, "flightairmap/A333.glb"],
+        [/\bairbus\s+a340[- ]?300\b/i, "flightairmap/A343.glb"],
+        [/\bairbus\s+a350\b/i, "flightairmap/A350.glb"],
+        [/\bairbus\s+a380\b/i, "flightairmap/A380.glb"],
+        [/\bboeing\s+707\b/i, "flightairmap/707.glb"],
+        [/\bboeing\s+737[- ]?600\b/i, "fr24/b736.glb"],
+        [/\bboeing\s+737[- ]?700\b/i, "fr24/b737.glb"],
+        [/\bboeing\s+737[- ]?800\b(?!\s*(?:max|neo))/i, "fr24/b738.glb"],
+        [/\bboeing\s+737[- ]?900\b/i, "fr24/b739.glb"],
+        [/\bboeing\s+747[- ]?400\b/i, "fr24/b744.glb"],
+        [/\bboeing\s+747[- ]?8(?:i|f)?\b/i, "flightairmap/B748.glb"],
+        [/\bboeing\s+757[- ]?200\b/i, "flightairmap/757.glb"],
+        [/\bboeing\s+757[- ]?300\b/i, "fr24/b753.glb"],
+        [/\bboeing\s+767[- ]?200\b/i, "flightairmap/B767.glb"],
+        [/\bboeing\s+767[- ]?300(?:er)?\b/i, "flightairmap/B763.glb"],
+        [/\bboeing\s+767[- ]?400\b/i, "fr24/b764.glb"],
+        [/\bboeing\s+777[- ]?200(?:lr|er)?\b/i, "fr24/b772.glb"],
+        [/\bboeing\s+777[- ]?300(?:er)?\b/i, "fr24/b773.glb"],
+        [/\bboeing\s+787[- ]?8\b/i, "flightairmap/B788.glb"],
+        [/\bboeing\s+787[- ]?9\b/i, "fr24/b789.glb"],
+        [/\batr\s*42\b/i, "flightairmap/AT45.glb"],
+        [/\batr\s*72\b/i, "flightairmap/AT75.glb"],
+        [/\bba[e]?[- ]?146\b|\bavro\s+rj100\b/i, "fr24/bae146.glb"],
+        [/\bcessna\s+182\b/i, "flightairmap/C182.glb"],
+        [/\bcessna\s+208\b|\bcaravan\b/i, "flightairmap/C208.glb"],
+        [/\bcessna\s+citation\b/i, "fr24/citation.glb"],
+        [/\bcirrus\s+sr22\b/i, "flightairmap/SR22.glb"],
+        [/\bbombardier\s+(?:crj[- ]?200|crj2)\b/i, "flightairmap/CRJ2.glb"],
+        [/\bbombardier\s+(?:crj[- ]?700|crj7)\b/i, "flightairmap/CRJ7.glb"],
+        [/\bbombardier\s+(?:crj[- ]?900|crj9)\b/i, "flightairmap/CRJ9.glb"],
+        [/\b(?:cseries\s+cs100|airbus\s+a220[- ]?100)\b/i, "flightairmap/BCS1.glb"],
+        [/\b(?:cseries\s+cs300|airbus\s+a220[- ]?300)\b/i, "flightairmap/BCS3.glb"],
+        [/\bembraer\s+(?:erj[- ]?)?145\b/i, "flightairmap/E145.glb"],
+        [/\bembraer\s+(?:e|erj[- ]?)170\b/i, "flightairmap/E170.glb"],
+        [/\bembraer\s+(?:e|erj[- ]?)175\b/i, "flightairmap/E75L.glb"],
+        [/\bembraer\s+(?:e|erj[- ]?)190\b/i, "flightairmap/E190.glb"],
+        [/\beurocopter\s+ec135\b|\bairbus\s+helicopters?\s+ec135\b/i, "fr24/ec135.glb"],
+        [/\bmd[- ]?11\b|\bdouglas\s+md[- ]?11\b/i, "flightairmap/MD11.glb"],
+        [/\bpiper\s+pa[- ]?18\b/i, "flightairmap/PA18.glb"],
+        [/\bpiper\s+pa[- ]?28\b/i, "flightairmap/PA28.glb"],
+        [/\bpiper\s+pa[- ]?32\b/i, "flightairmap/PA32.glb"],
+        [/\bpilatus\s+pc[- ]?12\b/i, "flightairmap/PC12.glb"],
+        [/\bpilatus\s+pc[- ]?21\b/i, "flightairmap/PC21.glb"],
+        [/\bdiamond\s+ask[- ]?21\b|\bask[- ]?21\b/i, "flightairmap/AS21.glb"]
+      ];
       const globeAircraftBillboardUrl = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="#43d9ed" stroke="#07111b" stroke-width="1.1"/></svg>'
       )}`;
+
+      function getGlobeAircraftModelPath(aircraft) {
+        const typeName = getAircraftTypeName(aircraft);
+        if (!typeName) return null;
+        return globeAircraftModelRules.find(([pattern]) => pattern.test(typeName))?.[1] ?? null;
+      }
+
+      function getGlobeAircraftModelUrl(aircraft) {
+        const path = getGlobeAircraftModelPath(aircraft);
+        return path ? `${globeAircraftModelsBaseUrl}/${path}` : null;
+      }
 
       function setGlobeStatus(message, visible = true) {
         globeStatus.textContent = message;
@@ -2859,7 +2924,13 @@
       function updateGlobeAircraftEntity(aircraft, source) {
         const Cesium = globalThis.Cesium;
         const entityId = `${source}:${aircraft.id}`;
-        const entityRecord = globeAircraftEntities.get(entityId);
+        let entityRecord = globeAircraftEntities.get(entityId);
+        const modelPath = getGlobeAircraftModelPath(aircraft);
+        if (entityRecord && entityRecord.modelPath !== modelPath) {
+          globeViewer.entities.remove(entityRecord.entity);
+          globeAircraftEntities.delete(entityId);
+          entityRecord = null;
+        }
         const now = performance.now();
         const updatedAt = Number.isFinite(aircraft.lastSeenAt) ? aircraft.lastSeenAt : Date.now();
         const heading = Number.isFinite(aircraft.heading)
@@ -2901,46 +2972,45 @@
             return Cesium.Transforms.headingPitchRollQuaternion(
               Cesium.Cartesian3.fromDegrees(current.longitude, current.latitude, current.altitude),
               new Cesium.HeadingPitchRoll(
-                Cesium.Math.toRadians(current.heading),
+                // The shared models use -Z for the nose; Cesium converts +Z to +X before HPR.
+                Cesium.Math.toRadians(current.heading + 90),
                 Cesium.Math.toRadians(current.pitch),
-                Cesium.Math.toRadians(current.roll)
+                Cesium.Math.toRadians(-current.roll)
               )
             );
           }, false);
           const isSelected = source === "geofs"
             ? selectedAircraftId === aircraft.id
             : selectedConnectedAircraftId === aircraft.id;
+          const modelUrl = getGlobeAircraftModelUrl(aircraft);
           const entity = globeViewer.entities.add({
             id: entityId,
             name: aircraft.callsign || "Live aircraft",
             position,
             orientation,
             properties: { source, aircraftId: aircraft.id },
-            model: {
-              uri: globeAircraftModelUrl,
-              scale: 0.75,
-              minimumPixelSize: 38,
-              maximumScale: 120,
-              runAnimations: false,
-              silhouetteColor: isSelected ? Cesium.Color.fromCssColorString("#ffd166") : Cesium.Color.CYAN,
-              silhouetteSize: isSelected ? 2 : 0
-            },
+            ...(modelUrl ? {
+              model: {
+                uri: modelUrl,
+                scale: 1,
+                minimumPixelSize: 32,
+                maximumScale: 100,
+                runAnimations: false,
+                silhouetteColor: isSelected ? Cesium.Color.fromCssColorString("#ffd166") : Cesium.Color.CYAN,
+                silhouetteSize: isSelected ? 2 : 0
+              }
+            } : {}),
             billboard: {
+              show: !modelUrl,
               image: globeAircraftBillboardUrl,
               width: 34,
               height: 34,
               rotation: new Cesium.CallbackProperty(() =>
                 -Cesium.Math.toRadians(interpolateGlobeAircraft(state).heading), false),
               color: isSelected ? Cesium.Color.fromCssColorString("#ffd166") : Cesium.Color.WHITE
-            },
-            point: {
-              pixelSize: isSelected ? 10 : 6,
-              color: isSelected ? Cesium.Color.fromCssColorString("#ffd166") : Cesium.Color.CYAN,
-              outlineColor: Cesium.Color.BLACK,
-              outlineWidth: 1
             }
           });
-          globeAircraftEntities.set(entityId, { entity, state });
+          globeAircraftEntities.set(entityId, { entity, state, modelPath });
           return;
         }
 
@@ -2985,14 +3055,12 @@
           ? selectedAircraftId === aircraft.id
           : selectedConnectedAircraftId === aircraft.id;
         entity.name = aircraft.callsign || "Live aircraft";
-        entity.model.silhouetteColor = isSelected
-          ? Cesium.Color.fromCssColorString("#ffd166")
-          : Cesium.Color.CYAN;
-        entity.model.silhouetteSize = isSelected ? 2 : 0;
-        entity.point.pixelSize = isSelected ? 10 : 6;
-        entity.point.color = isSelected
-          ? Cesium.Color.fromCssColorString("#ffd166")
-          : Cesium.Color.CYAN;
+        if (entity.model) {
+          entity.model.silhouetteColor = isSelected
+            ? Cesium.Color.fromCssColorString("#ffd166")
+            : Cesium.Color.CYAN;
+          entity.model.silhouetteSize = isSelected ? 2 : 0;
+        }
         entity.billboard.color = isSelected
           ? Cesium.Color.fromCssColorString("#ffd166")
           : Cesium.Color.WHITE;
@@ -3471,28 +3539,43 @@
           const client = getConnectedMapClient();
           await ensureConnectedMapSession(client);
           const freshSince = new Date(Date.now() - 45_000).toISOString();
-          let result = await client
-            .from("connected_aircraft")
-            .select("user_id,callsign,departure_icao,arrival_icao,squawk,latitude,longitude,heading,altitude_m,updated_at")
-            .gt("updated_at", freshSince)
-            .order("updated_at", { ascending: false });
-          if (
-            result.error &&
-            /heading.*(?:does not exist|not found|schema cache)|(?:could not find|unknown).*heading/i.test(
-              result.error.message
-            )
-          ) {
-            console.warn(
-              "Connected aircraft heading is not in the Supabase table yet; deriving it from live positions. " +
-              "Run the latest FlightRadar360 setup SQL to store true GeoFS heading."
-            );
+          const optionalColumns = new Set(["heading", "aircraft_type_id"]);
+          let result;
+          while (true) {
+            const columns = [
+              "user_id",
+              "callsign",
+              "departure_icao",
+              "arrival_icao",
+              "squawk",
+              "latitude",
+              "longitude",
+              ...optionalColumns,
+              "altitude_m",
+              "updated_at"
+            ];
             result = await client
               .from("connected_aircraft")
-              .select("user_id,callsign,departure_icao,arrival_icao,squawk,latitude,longitude,altitude_m,updated_at")
+              .select(columns.join(","))
               .gt("updated_at", freshSince)
               .order("updated_at", { ascending: false });
+            if (!result.error) break;
+
+            const missingColumns = [...optionalColumns].filter(column =>
+              new RegExp(
+                `${column}.*(?:does not exist|not found|schema cache)|(?:could not find|unknown).*${column}`,
+                "i"
+              ).test(result.error.message)
+            );
+            if (!missingColumns.length) throw result.error;
+            for (const column of missingColumns) {
+              optionalColumns.delete(column);
+              console.warn(
+                `Connected aircraft ${column} is not in the Supabase table yet. ` +
+                "Run the latest FlightRadar360 setup SQL to enable true heading and matching 3D models."
+              );
+            }
           }
-          if (result.error) throw result.error;
 
           const visibleIds = new Set();
           for (const aircraft of result.data ?? []) {
@@ -3521,6 +3604,9 @@
               departure: aircraft.departure_icao,
               arrival: aircraft.arrival_icao,
               squawk: aircraft.squawk,
+              aircraftTypeId: typeof aircraft.aircraft_type_id === "string"
+                ? aircraft.aircraft_type_id
+                : null,
               latitude: aircraft.latitude,
               longitude: aircraft.longitude,
               heading: Number.isFinite(aircraft.heading) ? aircraft.heading : null,
@@ -4847,6 +4933,7 @@
         if (!aircraftTypeNames.size) throw new Error("GeoFS aircraft catalog contained no aircraft names");
 
         renderAircraftMarkers();
+        syncGlobeAircraft();
       }
 
       map.on("moveend zoomend", () => {

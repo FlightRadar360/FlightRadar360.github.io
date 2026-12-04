@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FlightRadar360 GeoFS Flight Details
 // @namespace    https://flightradar360.github.io/
-// @version      1.5.0
+// @version      1.6.0
 // @description  Share GeoFS flight details and position with the FlightRadar360 connected-users map.
 // @homepageURL  https://flightradar360.github.io/
 // @downloadURL  https://flightradar360.github.io/tampermonkey/flightradar360-geofs.user.js
@@ -497,7 +497,9 @@
       const heading = Number.isFinite(rawHeading)
         ? ((rawHeading % 360) + 360) % 360
         : null;
-      const result = await sharingClient.from("connected_aircraft").upsert({
+      const aircraftTypeId = geofs.aircraft?.instance?.aircraftRecord?.id ??
+        geofs.aircraft?.instance?.id;
+      const flightData = {
         user_id: session.user.id,
         callsign: data.callsign,
         departure_icao: data.departure,
@@ -506,9 +508,28 @@
         latitude,
         longitude,
         heading,
+        aircraft_type_id: aircraftTypeId == null ? null : String(aircraftTypeId),
         altitude_m: Number.isFinite(altitude) ? altitude : null,
         updated_at: new Date().toISOString()
-      }, { onConflict: "user_id" });
+      };
+      let result = await sharingClient
+        .from("connected_aircraft")
+        .upsert(flightData, { onConflict: "user_id" });
+      if (
+        result.error &&
+        /aircraft_type_id.*(?:does not exist|not found|schema cache)|(?:could not find|unknown).*aircraft_type_id/i.test(
+          result.error.message
+        )
+      ) {
+        console.warn(
+          "Connected aircraft type is not in the Supabase table yet. " +
+          "Run the latest FlightRadar360 setup SQL to enable matching 3D models."
+        );
+        const { aircraft_type_id, ...legacyFlightData } = flightData;
+        result = await sharingClient
+          .from("connected_aircraft")
+          .upsert(legacyFlightData, { onConflict: "user_id" });
+      }
       if (result.error) throw result.error;
       setSaveStatus("Sharing live position and flight details.", "success");
     } catch (error) {

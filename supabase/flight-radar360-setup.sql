@@ -7,6 +7,7 @@ create table if not exists public.connected_aircraft (
   latitude double precision not null check (latitude between -90 and 90),
   longitude double precision not null check (longitude between -180 and 180),
   heading double precision check (heading is null or heading >= 0 and heading < 360),
+  aircraft_type_id text check (aircraft_type_id is null or aircraft_type_id ~ '^[0-9]{1,6}$'),
   altitude_m double precision check (altitude_m is null or altitude_m between -1000 and 100000),
   updated_at timestamptz not null default now()
 );
@@ -14,6 +15,10 @@ create table if not exists public.connected_aircraft (
 alter table public.connected_aircraft
   add column if not exists heading double precision
   check (heading is null or heading >= 0 and heading < 360);
+
+alter table public.connected_aircraft
+  add column if not exists aircraft_type_id text
+  check (aircraft_type_id is null or aircraft_type_id ~ '^[0-9]{1,6}$');
 
 alter table public.connected_aircraft enable row level security;
 
