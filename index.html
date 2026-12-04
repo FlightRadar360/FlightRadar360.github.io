@@ -2273,7 +2273,8 @@
               Switch to 3D view on the radar to see aircraft models on a satellite globe. Models follow
               the live position and heading updates; turns and climbs are visualized from the available
               flight data. The globe uses a smooth ellipsoid rather than elevation terrain, and aircraft
-              motion reflects the latest data from the selected live feed.
+              motion reflects the latest data from the selected live feed. The camera follows a live
+              aircraft; drag to orbit around it, and click another aircraft to switch focus.
             </p>
           </article>
           <article class="docs-card" data-reveal>
@@ -2660,6 +2661,8 @@
       const globeAircraftEntities = new Map();
       let globeViewer = null;
       let globeClickHandler = null;
+      let globeTrackedAircraftId = null;
+      let globeTrackedAircraftSource = null;
       let cesiumLoadPromise = null;
       let globeInitializationPromise = null;
       let is3dView = false;
@@ -2740,6 +2743,9 @@
       const aircraftTypeNames = new Map();
       const globeAircraftModelUrl =
         "https://cdn.jsdelivr.net/gh/CesiumGS/cesium@1.127/Apps/SampleData/models/CesiumAir/Cesium_Air.glb";
+      const globeAircraftBillboardUrl = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="#43d9ed" stroke="#07111b" stroke-width="1.1"/></svg>'
+      )}`;
 
       function setGlobeStatus(message, visible = true) {
         globeStatus.textContent = message;
@@ -2809,6 +2815,7 @@
           viewer.scene.globe.depthTestAgainstTerrain = false;
           viewer.scene.screenSpaceCameraController.minimumZoomDistance = 250;
           viewer.scene.screenSpaceCameraController.maximumZoomDistance = 45_000_000;
+          viewer.scene.screenSpaceCameraController.enableTranslate = false;
           globeClickHandler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
           globeClickHandler.setInputAction(event => {
             const picked = viewer.scene.pick(event.position);
@@ -2918,6 +2925,14 @@
               silhouetteColor: isSelected ? Cesium.Color.fromCssColorString("#ffd166") : Cesium.Color.CYAN,
               silhouetteSize: isSelected ? 2 : 0
             },
+            billboard: {
+              image: globeAircraftBillboardUrl,
+              width: 34,
+              height: 34,
+              rotation: new Cesium.CallbackProperty(() =>
+                -Cesium.Math.toRadians(interpolateGlobeAircraft(state).heading), false),
+              color: isSelected ? Cesium.Color.fromCssColorString("#ffd166") : Cesium.Color.WHITE
+            },
             point: {
               pixelSize: isSelected ? 10 : 6,
               color: isSelected ? Cesium.Color.fromCssColorString("#ffd166") : Cesium.Color.CYAN,
@@ -2978,10 +2993,15 @@
         entity.point.color = isSelected
           ? Cesium.Color.fromCssColorString("#ffd166")
           : Cesium.Color.CYAN;
+        entity.billboard.color = isSelected
+          ? Cesium.Color.fromCssColorString("#ffd166")
+          : Cesium.Color.WHITE;
       }
 
       function syncGlobeAircraft() {
         if (!globeViewer || !is3dView) return;
+        const previousTrackedEntityId = globeTrackedAircraftId;
+        const previousTrackedSource = globeTrackedAircraftSource;
         const aircraft = activeMapMode === "geofs"
           ? [...aircraftData.values()].filter(flight =>
               Date.now() - flight.lastSeenAt <= maxAircraftAgeMs && passesAircraftFilter(flight)
@@ -3001,8 +3021,28 @@
         }
 
         const selectedId = source === "geofs" ? selectedAircraftId : selectedConnectedAircraftId;
-        const trackedEntity = selectedId === null ? null : globeAircraftEntities.get(`${source}:${selectedId}`)?.entity;
-        globeViewer.trackedEntity = settings.followSelectedFlight ? trackedEntity : undefined;
+        const selectedEntityId = selectedId === null ? null : `${source}:${selectedId}`;
+        const currentTrackId = globeTrackedAircraftSource === source
+          ? `${source}:${globeTrackedAircraftId}`
+          : null;
+        const trackedId = selectedEntityId && visibleEntityIds.has(selectedEntityId)
+          ? selectedEntityId
+          : currentTrackId && visibleEntityIds.has(currentTrackId)
+            ? currentTrackId
+            : visibleEntityIds.values().next().value ?? null;
+        globeTrackedAircraftSource = source;
+        globeTrackedAircraftId = trackedId === null ? null : trackedId.slice(source.length + 1);
+        const trackedEntity = trackedId === null ? undefined : globeAircraftEntities.get(trackedId)?.entity;
+        if (globeViewer.trackedEntity !== trackedEntity) globeViewer.trackedEntity = trackedEntity;
+        if (
+          trackedEntity &&
+          (
+            previousTrackedEntityId !== globeTrackedAircraftId ||
+            previousTrackedSource !== source
+          )
+        ) {
+          focusGlobeAircraft(globeTrackedAircraftId, source);
+        }
         setGlobeStatus(
           visibleEntityIds.size ? "" : "Waiting for live aircraft in this map feed…",
           visibleEntityIds.size === 0
@@ -3017,18 +3057,27 @@
           : connectedAircraftData.get(id);
         if (!aircraft) return;
         const Cesium = globalThis.Cesium;
-        globeViewer.camera.flyTo({
-          destination: Cesium.Cartesian3.fromDegrees(
-            aircraft.longitude,
-            aircraft.latitude,
+        const entity = globeAircraftEntities.get(`${source}:${id}`)?.entity;
+        globeTrackedAircraftId = id;
+        globeTrackedAircraftSource = source;
+        globeViewer.trackedEntity = undefined;
+        if (!entity) return;
+        globeViewer.flyTo(entity, {
+          offset: new Cesium.HeadingPitchRange(
+            Cesium.Math.toRadians(aircraft.heading || 0),
+            Cesium.Math.toRadians(-38),
             Math.max((aircraft.altitudeMeters || 0) + 18_000, 28_000)
           ),
-          orientation: {
-            heading: Cesium.Math.toRadians(aircraft.heading || 0),
-            pitch: Cesium.Math.toRadians(-38),
-            roll: 0
-          },
-          duration: 1
+          duration: 1,
+          complete: () => {
+            if (
+              !is3dView ||
+              globeViewer.isDestroyed() ||
+              globeTrackedAircraftId !== id ||
+              globeTrackedAircraftSource !== source
+            ) return;
+            globeViewer.trackedEntity = entity;
+          }
         });
       }
 
@@ -3046,9 +3095,7 @@
             globeViewToggle.setAttribute("aria-pressed", "true");
             globeViewer.resize();
             syncGlobeAircraft();
-            const selectedId = activeMapMode === "geofs" ? selectedAircraftId : selectedConnectedAircraftId;
-            if (selectedId !== null) focusGlobeAircraft(selectedId, activeMapMode);
-            else {
+            if (globeTrackedAircraftId === null) {
               globeViewer.camera.flyTo({
                 destination: globalThis.Cesium.Cartesian3.fromDegrees(0, 15, 20_000_000),
                 orientation: {
@@ -3084,6 +3131,11 @@
         globeViewToggle.setAttribute("aria-label", "Switch to 3D globe");
         globeViewToggle.setAttribute("aria-pressed", "false");
         if (globeViewer) globeViewer.trackedEntity = undefined;
+        if (globeViewer) {
+          globeViewer.scene.screenSpaceCameraController.enableTranslate = true;
+        }
+        globeTrackedAircraftId = null;
+        globeTrackedAircraftSource = null;
         setGlobeStatus("", false);
         map.invalidateSize({ pan: false });
         renderAircraftMarkers();
@@ -3419,11 +3471,27 @@
           const client = getConnectedMapClient();
           await ensureConnectedMapSession(client);
           const freshSince = new Date(Date.now() - 45_000).toISOString();
-          const result = await client
+          let result = await client
             .from("connected_aircraft")
             .select("user_id,callsign,departure_icao,arrival_icao,squawk,latitude,longitude,heading,altitude_m,updated_at")
             .gt("updated_at", freshSince)
             .order("updated_at", { ascending: false });
+          if (
+            result.error &&
+            /heading.*(?:does not exist|not found|schema cache)|(?:could not find|unknown).*heading/i.test(
+              result.error.message
+            )
+          ) {
+            console.warn(
+              "Connected aircraft heading is not in the Supabase table yet; deriving it from live positions. " +
+              "Run the latest FlightRadar360 setup SQL to store true GeoFS heading."
+            );
+            result = await client
+              .from("connected_aircraft")
+              .select("user_id,callsign,departure_icao,arrival_icao,squawk,latitude,longitude,altitude_m,updated_at")
+              .gt("updated_at", freshSince)
+              .order("updated_at", { ascending: false });
+          }
           if (result.error) throw result.error;
 
           const visibleIds = new Set();
@@ -3437,7 +3505,7 @@
               typeof aircraft.longitude !== "number" ||
               !Number.isFinite(aircraft.latitude) ||
               !Number.isFinite(aircraft.longitude) ||
-              (aircraft.heading !== null &&
+              (aircraft.heading != null &&
                 (typeof aircraft.heading !== "number" || !Number.isFinite(aircraft.heading) ||
                   aircraft.heading < 0 || aircraft.heading >= 360)) ||
               aircraft.latitude < -90 || aircraft.latitude > 90 ||
@@ -3455,7 +3523,7 @@
               squawk: aircraft.squawk,
               latitude: aircraft.latitude,
               longitude: aircraft.longitude,
-              heading: aircraft.heading,
+              heading: Number.isFinite(aircraft.heading) ? aircraft.heading : null,
               altitudeMeters: aircraft.altitude_m,
               lastSeenAt: Date.parse(aircraft.updated_at),
               flightStatus: "Live sharing"
@@ -3464,6 +3532,16 @@
             const elapsedSeconds = previousAircraft
               ? (connectedAircraft.lastSeenAt - previousAircraft.lastSeenAt) / 1000
               : 0;
+            if (connectedAircraft.heading === null && previousAircraft) {
+              const moved = Math.abs(connectedAircraft.latitude - previousAircraft.latitude) > 0.00001 ||
+                Math.abs(connectedAircraft.longitude - previousAircraft.longitude) > 0.00001;
+              connectedAircraft.heading = moved
+                ? getTrueBearing(
+                    { lat: previousAircraft.latitude, lng: previousAircraft.longitude },
+                    { lat: connectedAircraft.latitude, lng: connectedAircraft.longitude }
+                  )
+                : previousAircraft.heading;
+            }
             connectedAircraft.groundSpeedKnots =
               getGroundSpeedKnots(previousAircraft, connectedAircraft, elapsedSeconds);
             connectedAircraft.speedKnots = connectedAircraft.groundSpeedKnots;
@@ -3708,7 +3786,10 @@
       settingsControls.forEach(control => control.addEventListener("change", handleSettingChange));
       function resetMapView(animate = true) {
         if (is3dView && globeViewer) {
-          globeViewer.trackedEntity = undefined;
+          if (globeTrackedAircraftSource === activeMapMode && globeTrackedAircraftId !== null) {
+            focusGlobeAircraft(globeTrackedAircraftId, activeMapMode);
+            return;
+          }
           globeViewer.camera.flyTo({
             destination: globalThis.Cesium.Cartesian3.fromDegrees(0, 15, 20_000_000),
             orientation: {
@@ -4236,7 +4317,6 @@
         trackedAircraftId = id;
         renderAircraftMarkers();
         syncGlobeAircraft();
-        focusGlobeAircraft(id, "geofs");
         if (settings.followSelectedFlight && activeMapMode === "geofs") {
           const aircraft = aircraftData.get(id);
           map.panTo([aircraft.latitude, aircraft.longitude], { animate: true, duration: .35 });
@@ -4258,7 +4338,6 @@
         }
         updateFlightDetailsPanel();
         syncGlobeAircraft();
-        focusGlobeAircraft(id, "connected");
         if (settings.followSelectedFlight) {
           map.panTo([aircraft.latitude, aircraft.longitude], { animate: true, duration: .35 });
         }
