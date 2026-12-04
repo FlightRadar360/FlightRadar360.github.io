@@ -961,6 +961,68 @@
         transition: filter .25s ease;
       }
 
+      #map.globe-3d-view .leaflet-pane,
+      #map.globe-3d-view .leaflet-control-container {
+        display: none;
+      }
+
+      .globe-3d-container {
+        position: absolute;
+        z-index: 450;
+        inset: 0;
+        display: none;
+        background: #07111b;
+      }
+
+      #map.globe-3d-view .globe-3d-container {
+        display: block;
+      }
+
+      .globe-3d-status {
+        position: absolute;
+        z-index: 5;
+        right: 16px;
+        bottom: max(18px, env(safe-area-inset-bottom));
+        left: 16px;
+        width: fit-content;
+        max-width: min(440px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 9px 13px;
+        border: 1px solid rgba(121, 206, 232, .35);
+        border-radius: 8px;
+        color: #e8f7ff;
+        background: rgba(5, 15, 27, .88);
+        font: 600 .75rem/1.4 Arial, sans-serif;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .globe-3d-status[hidden] {
+        display: none;
+      }
+
+      .globe-view-toggle {
+        justify-self: start;
+        min-height: 30px;
+        padding: 0 9px;
+        border: 1px solid rgba(255, 255, 255, .55);
+        border-radius: 7px;
+        color: #fff;
+        background: rgba(17, 24, 39, .55);
+        font: 700 .68rem Arial, sans-serif;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .globe-view-toggle:hover,
+      .globe-view-toggle:focus-visible,
+      .globe-view-toggle[aria-pressed="true"] {
+        border-color: #42dbee;
+        color: #70f1ff;
+        background: rgba(17, 24, 39, .85);
+        outline: none;
+      }
+
       #map.is-loading .leaflet-map-pane {
         filter: blur(3px);
       }
@@ -2119,7 +2181,7 @@
             <article class="site-card" data-reveal>
               <span class="site-card-icon" aria-hidden="true">⌖</span>
               <h3>Live GeoFS radar</h3>
-              <p>See aircraft shared through GeoFS multiplayer on a satellite map, with callsign search and flight details.</p>
+              <p>See GeoFS multiplayer aircraft on a satellite map or switch to 3D to follow their live positions and turns.</p>
             </article>
             <article class="site-card" data-reveal>
               <span class="site-card-icon" aria-hidden="true">↗</span>
@@ -2206,6 +2268,15 @@
             </p>
           </article>
           <article class="docs-card" data-reveal>
+            <h2>Explore aircraft in 3D</h2>
+            <p>
+              Switch to 3D view on the radar to see aircraft models on a satellite globe. Models follow
+              the live position and heading updates; turns and climbs are visualized from the available
+              flight data. The globe uses a smooth ellipsoid rather than elevation terrain, and aircraft
+              motion reflects the latest data from the selected live feed.
+            </p>
+          </article>
+          <article class="docs-card" data-reveal>
             <h2>Connected Users does not require multiplayer</h2>
             <p>
               The Tampermonkey map reads your local GeoFS aircraft position and shares it directly
@@ -2261,6 +2332,10 @@
           <span class="pilot-count-caption">pilots online</span>
         </div>
         <button class="atc-toggle" type="button" aria-pressed="false">ATC view</button>
+        <button class="globe-view-toggle" type="button" aria-pressed="false" data-globe-view-toggle>3D view</button>
+      </div>
+      <div class="globe-3d-container" data-globe-3d aria-label="3D globe with live aircraft">
+        <p class="globe-3d-status" role="status" aria-live="polite" data-globe-status hidden></p>
       </div>
       <section class="connected-map-empty" aria-labelledby="connected-map-title" data-connected-map-empty hidden>
         <p class="connected-map-empty-kicker">Tampermonkey Map</p>
@@ -2563,6 +2638,9 @@
       const siteNavLinks = [...document.querySelectorAll("[data-nav-page]")];
       const mapElement = document.querySelector("#map");
       const streetMapToggle = document.querySelector("[data-street-map-toggle]");
+      const globeViewToggle = document.querySelector("[data-globe-view-toggle]");
+      const globeContainer = document.querySelector("[data-globe-3d]");
+      const globeStatus = document.querySelector("[data-globe-status]");
       const mapModeSelect = document.querySelector("[data-map-mode-select]");
       const connectedMapEmpty = document.querySelector("[data-connected-map-empty]");
       const connectedMapTitle = document.querySelector("#connected-map-title");
@@ -2578,6 +2656,13 @@
       let accountStatusTimer = null;
       let activityTrackingErrorShown = false;
       const mapModeViews = { geofs: null, connected: null };
+      const cesiumBuildUrl = "https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/";
+      const globeAircraftEntities = new Map();
+      let globeViewer = null;
+      let globeClickHandler = null;
+      let cesiumLoadPromise = null;
+      let globeInitializationPromise = null;
+      let is3dView = false;
       const map = L.map("map", {
         center: [20, 0],
         zoom: 2,
@@ -2653,6 +2738,356 @@
       const aircraftMarkers = new Map();
       const aircraftData = new Map();
       const aircraftTypeNames = new Map();
+      const globeAircraftModelUrl =
+        "https://cdn.jsdelivr.net/gh/CesiumGS/cesium@1.127/Apps/SampleData/models/CesiumAir/Cesium_Air.glb";
+
+      function setGlobeStatus(message, visible = true) {
+        globeStatus.textContent = message;
+        globeStatus.hidden = !visible;
+      }
+
+      async function loadCesium() {
+        if (globalThis.Cesium) return;
+        if (!cesiumLoadPromise) {
+          window.CESIUM_BASE_URL = cesiumBuildUrl;
+          if (!document.getElementById("cesium-widget-styles")) {
+            const stylesheet = document.createElement("link");
+            stylesheet.id = "cesium-widget-styles";
+            stylesheet.rel = "stylesheet";
+            stylesheet.href = `${cesiumBuildUrl}Widgets/widgets.css`;
+            document.head.append(stylesheet);
+          }
+          cesiumLoadPromise = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = `${cesiumBuildUrl}Cesium.js`;
+            script.async = true;
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error("Could not load the Cesium 3D map library."));
+            document.head.append(script);
+          });
+        }
+        try {
+          await cesiumLoadPromise;
+        } catch (error) {
+          cesiumLoadPromise = null;
+          throw error;
+        }
+      }
+
+      async function initializeGlobe() {
+        if (globeViewer) return;
+        if (globeInitializationPromise) return globeInitializationPromise;
+        globeInitializationPromise = (async () => {
+          await loadCesium();
+          const Cesium = globalThis.Cesium;
+          const viewer = new Cesium.Viewer(globeContainer, {
+            animation: false,
+            baseLayer: false,
+            baseLayerPicker: false,
+            geocoder: false,
+            homeButton: false,
+            infoBox: false,
+            sceneModePicker: false,
+            selectionIndicator: false,
+            timeline: false,
+            navigationHelpButton: false,
+            fullscreenButton: false,
+            terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+            scene3DOnly: true
+          });
+          try {
+            const imageryProvider = await Cesium.ArcGisMapServerImageryProvider.fromUrl(
+              "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer"
+            );
+            viewer.imageryLayers.addImageryProvider(imageryProvider);
+          } catch (error) {
+            viewer.destroy();
+            throw new Error(`Could not load satellite imagery for the 3D globe: ${error.message}`);
+          }
+
+          viewer.scene.globe.enableLighting = true;
+          viewer.scene.globe.depthTestAgainstTerrain = false;
+          viewer.scene.screenSpaceCameraController.minimumZoomDistance = 250;
+          viewer.scene.screenSpaceCameraController.maximumZoomDistance = 45_000_000;
+          globeClickHandler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+          globeClickHandler.setInputAction(event => {
+            const picked = viewer.scene.pick(event.position);
+            const entity = picked?.id;
+            const metadata = entity?.properties;
+            if (!metadata) return;
+            const source = metadata.source?.getValue(viewer.clock.currentTime);
+            const id = metadata.aircraftId?.getValue(viewer.clock.currentTime);
+            if (source !== activeMapMode || typeof id !== "string") return;
+            if (source === "geofs") selectAircraft(id);
+            else selectConnectedAircraft(id);
+          }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+          globeViewer = viewer;
+        })();
+
+        try {
+          await globeInitializationPromise;
+        } finally {
+          globeInitializationPromise = null;
+        }
+      }
+
+      function interpolateGlobeAircraft(state, now = performance.now()) {
+        const progress = state.durationMs > 0
+          ? Math.max(0, Math.min(1, (now - state.startedAt) / state.durationMs))
+          : 1;
+        const longitudeDelta =
+          ((state.target.longitude - state.start.longitude + 540) % 360) - 180;
+        let headingDelta = ((state.target.heading - state.start.heading + 540) % 360) - 180;
+        if (headingDelta === -180) headingDelta = 180;
+        return {
+          latitude: state.start.latitude + (state.target.latitude - state.start.latitude) * progress,
+          longitude: state.start.longitude + longitudeDelta * progress,
+          altitude: state.start.altitude + (state.target.altitude - state.start.altitude) * progress,
+          heading: (state.start.heading + headingDelta * progress + 360) % 360,
+          pitch: state.start.pitch + (state.target.pitch - state.start.pitch) * progress,
+          roll: state.start.roll + (state.target.roll - state.start.roll) * progress
+        };
+      }
+
+      function updateGlobeAircraftEntity(aircraft, source) {
+        const Cesium = globalThis.Cesium;
+        const entityId = `${source}:${aircraft.id}`;
+        const entityRecord = globeAircraftEntities.get(entityId);
+        const now = performance.now();
+        const updatedAt = Number.isFinite(aircraft.lastSeenAt) ? aircraft.lastSeenAt : Date.now();
+        const heading = Number.isFinite(aircraft.heading)
+          ? ((aircraft.heading % 360) + 360) % 360
+          : entityRecord?.state.target.heading ?? 0;
+        const altitude = Number.isFinite(aircraft.altitudeMeters)
+          ? Math.max(0, aircraft.altitudeMeters)
+          : 0;
+        const target = {
+          latitude: aircraft.latitude,
+          longitude: aircraft.longitude,
+          altitude,
+          heading,
+          pitch: 0,
+          roll: 0
+        };
+
+        if (!entityRecord) {
+          const state = {
+            start: { ...target },
+            target: { ...target },
+            startedAt: now,
+            durationMs: 0,
+            lastUpdatedAt: updatedAt,
+            speedKnots: aircraft.speedKnots
+          };
+          const position = new Cesium.CallbackProperty((time, result) => {
+            const current = interpolateGlobeAircraft(state);
+            return Cesium.Cartesian3.fromDegrees(
+              current.longitude,
+              current.latitude,
+              current.altitude,
+              Cesium.Ellipsoid.WGS84,
+              result
+            );
+          }, false);
+          const orientation = new Cesium.CallbackProperty(() => {
+            const current = interpolateGlobeAircraft(state);
+            return Cesium.Transforms.headingPitchRollQuaternion(
+              Cesium.Cartesian3.fromDegrees(current.longitude, current.latitude, current.altitude),
+              new Cesium.HeadingPitchRoll(
+                Cesium.Math.toRadians(current.heading),
+                Cesium.Math.toRadians(current.pitch),
+                Cesium.Math.toRadians(current.roll)
+              )
+            );
+          }, false);
+          const isSelected = source === "geofs"
+            ? selectedAircraftId === aircraft.id
+            : selectedConnectedAircraftId === aircraft.id;
+          const entity = globeViewer.entities.add({
+            id: entityId,
+            name: aircraft.callsign || "Live aircraft",
+            position,
+            orientation,
+            properties: { source, aircraftId: aircraft.id },
+            model: {
+              uri: globeAircraftModelUrl,
+              scale: 0.75,
+              minimumPixelSize: 38,
+              maximumScale: 120,
+              runAnimations: false,
+              silhouetteColor: isSelected ? Cesium.Color.fromCssColorString("#ffd166") : Cesium.Color.CYAN,
+              silhouetteSize: isSelected ? 2 : 0
+            },
+            point: {
+              pixelSize: isSelected ? 10 : 6,
+              color: isSelected ? Cesium.Color.fromCssColorString("#ffd166") : Cesium.Color.CYAN,
+              outlineColor: Cesium.Color.BLACK,
+              outlineWidth: 1
+            }
+          });
+          globeAircraftEntities.set(entityId, { entity, state });
+          return;
+        }
+
+        const { state, entity } = entityRecord;
+        if (updatedAt > state.lastUpdatedAt) {
+          const current = interpolateGlobeAircraft(state, now);
+          const elapsedSeconds = Math.max(1, (updatedAt - state.lastUpdatedAt) / 1000);
+          const durationSeconds = elapsedSeconds;
+          const headingDelta = ((heading - current.heading + 540) % 360) - 180;
+          const turnRate = Cesium.Math.toRadians(headingDelta) / durationSeconds;
+          const altitudeDelta = target.altitude - current.altitude;
+          const verticalSpeed = Number.isFinite(aircraft.verticalSpeedMetersPerSecond)
+            ? aircraft.verticalSpeedMetersPerSecond
+            : altitudeDelta / durationSeconds;
+          const speedKnots = Number.isFinite(aircraft.speedKnots) && aircraft.speedKnots > 0
+            ? aircraft.speedKnots
+            : Number.isFinite(aircraft.groundSpeedKnots) && aircraft.groundSpeedKnots > 0
+              ? aircraft.groundSpeedKnots
+              : Number.isFinite(state.speedKnots) && state.speedKnots > 0
+                ? state.speedKnots
+                : 180;
+          const speedMetersPerSecond = speedKnots / 1.943844;
+          const pitch = Math.max(-20, Math.min(20,
+            Cesium.Math.toDegrees(Math.atan2(verticalSpeed, speedMetersPerSecond))
+          ));
+          const roll = Math.max(-45, Math.min(45,
+            Cesium.Math.toDegrees(Math.atan2(speedMetersPerSecond * turnRate, 9.80665))
+          ));
+          state.start = { ...current };
+          state.target = {
+            ...target,
+            pitch,
+            roll
+          };
+          state.startedAt = now;
+          state.durationMs = Math.max(900, Math.min(10_000, elapsedSeconds * 1000));
+          state.lastUpdatedAt = updatedAt;
+          state.speedKnots = speedKnots;
+        }
+
+        const isSelected = source === "geofs"
+          ? selectedAircraftId === aircraft.id
+          : selectedConnectedAircraftId === aircraft.id;
+        entity.name = aircraft.callsign || "Live aircraft";
+        entity.model.silhouetteColor = isSelected
+          ? Cesium.Color.fromCssColorString("#ffd166")
+          : Cesium.Color.CYAN;
+        entity.model.silhouetteSize = isSelected ? 2 : 0;
+        entity.point.pixelSize = isSelected ? 10 : 6;
+        entity.point.color = isSelected
+          ? Cesium.Color.fromCssColorString("#ffd166")
+          : Cesium.Color.CYAN;
+      }
+
+      function syncGlobeAircraft() {
+        if (!globeViewer || !is3dView) return;
+        const aircraft = activeMapMode === "geofs"
+          ? [...aircraftData.values()].filter(flight =>
+              Date.now() - flight.lastSeenAt <= maxAircraftAgeMs && passesAircraftFilter(flight)
+            )
+          : [...connectedAircraftData.values()].filter(passesAircraftFilter);
+        const source = activeMapMode;
+        const visibleEntityIds = new Set();
+        for (const flight of aircraft) {
+          const id = `${source}:${flight.id}`;
+          visibleEntityIds.add(id);
+          updateGlobeAircraftEntity(flight, source);
+        }
+        for (const [id, record] of globeAircraftEntities) {
+          if (visibleEntityIds.has(id)) continue;
+          globeViewer.entities.remove(record.entity);
+          globeAircraftEntities.delete(id);
+        }
+
+        const selectedId = source === "geofs" ? selectedAircraftId : selectedConnectedAircraftId;
+        const trackedEntity = selectedId === null ? null : globeAircraftEntities.get(`${source}:${selectedId}`)?.entity;
+        globeViewer.trackedEntity = settings.followSelectedFlight ? trackedEntity : undefined;
+        setGlobeStatus(
+          visibleEntityIds.size ? "" : "Waiting for live aircraft in this map feed…",
+          visibleEntityIds.size === 0
+        );
+        globeViewer.scene.requestRender();
+      }
+
+      function focusGlobeAircraft(id, source) {
+        if (!is3dView || !globeViewer) return;
+        const aircraft = source === "geofs"
+          ? aircraftData.get(id)
+          : connectedAircraftData.get(id);
+        if (!aircraft) return;
+        const Cesium = globalThis.Cesium;
+        globeViewer.camera.flyTo({
+          destination: Cesium.Cartesian3.fromDegrees(
+            aircraft.longitude,
+            aircraft.latitude,
+            Math.max((aircraft.altitudeMeters || 0) + 18_000, 28_000)
+          ),
+          orientation: {
+            heading: Cesium.Math.toRadians(aircraft.heading || 0),
+            pitch: Cesium.Math.toRadians(-38),
+            roll: 0
+          },
+          duration: 1
+        });
+      }
+
+      async function set3dView(enabled) {
+        if (enabled === is3dView) return;
+        if (enabled) {
+          setGlobeStatus("Loading 3D globe and satellite imagery…");
+          globeViewToggle.disabled = true;
+          try {
+            await initializeGlobe();
+            is3dView = true;
+            mapElement.classList.add("globe-3d-view");
+            globeViewToggle.textContent = "2D map";
+            globeViewToggle.setAttribute("aria-label", "Switch to 2D map");
+            globeViewToggle.setAttribute("aria-pressed", "true");
+            globeViewer.resize();
+            syncGlobeAircraft();
+            const selectedId = activeMapMode === "geofs" ? selectedAircraftId : selectedConnectedAircraftId;
+            if (selectedId !== null) focusGlobeAircraft(selectedId, activeMapMode);
+            else {
+              globeViewer.camera.flyTo({
+                destination: globalThis.Cesium.Cartesian3.fromDegrees(0, 15, 20_000_000),
+                orientation: {
+                  heading: 0,
+                  pitch: globalThis.Cesium.Math.toRadians(-90),
+                  roll: 0
+                },
+                duration: 1
+              });
+            }
+            const hasAircraft = globeAircraftEntities.size > 0;
+            setGlobeStatus(
+              hasAircraft ? "" : "3D globe ready · aircraft will appear as live feeds update",
+              !hasAircraft
+            );
+          } catch (error) {
+            console.error("Unable to open the FlightRadar360 3D globe.", error);
+            is3dView = false;
+            mapElement.classList.remove("globe-3d-view");
+            globeViewToggle.textContent = "3D view";
+            globeViewToggle.setAttribute("aria-label", "Switch to 3D globe");
+            globeViewToggle.setAttribute("aria-pressed", "false");
+            setGlobeStatus(`3D view unavailable: ${error.message}`);
+          } finally {
+            globeViewToggle.disabled = false;
+          }
+          return;
+        }
+
+        is3dView = false;
+        mapElement.classList.remove("globe-3d-view");
+        globeViewToggle.textContent = "3D view";
+        globeViewToggle.setAttribute("aria-label", "Switch to 3D globe");
+        globeViewToggle.setAttribute("aria-pressed", "false");
+        if (globeViewer) globeViewer.trackedEntity = undefined;
+        setGlobeStatus("", false);
+        map.invalidateSize({ pan: false });
+        renderAircraftMarkers();
+      }
       const atcLabelCanvas = document.createElement("canvas");
       atcLabelCanvas.className = "atc-label-canvas";
       atcLabelCanvas.hidden = true;
@@ -2773,6 +3208,7 @@
         const view = mapModeViews[mode];
         map.setView(view?.center ?? [20, 0], view?.zoom ?? 2, { animate: true });
         renderAircraftMarkers();
+        syncGlobeAircraft();
         updateFlightDetailsPanel();
         if (mode === "geofs") restoreAircraftFromHash();
         else void refreshConnectedAircraft();
@@ -3024,6 +3460,19 @@
               lastSeenAt: Date.parse(aircraft.updated_at),
               flightStatus: "Live sharing"
             };
+            const previousAircraft = connectedAircraftData.get(aircraft.user_id);
+            const elapsedSeconds = previousAircraft
+              ? (connectedAircraft.lastSeenAt - previousAircraft.lastSeenAt) / 1000
+              : 0;
+            connectedAircraft.groundSpeedKnots =
+              getGroundSpeedKnots(previousAircraft, connectedAircraft, elapsedSeconds);
+            connectedAircraft.speedKnots = connectedAircraft.groundSpeedKnots;
+            connectedAircraft.verticalSpeedMetersPerSecond =
+              previousAircraft && elapsedSeconds > 0 && elapsedSeconds <= 30 &&
+                Number.isFinite(connectedAircraft.altitudeMeters) &&
+                Number.isFinite(previousAircraft.altitudeMeters)
+                ? (connectedAircraft.altitudeMeters - previousAircraft.altitudeMeters) / elapsedSeconds
+                : null;
             connectedAircraftData.set(aircraft.user_id, connectedAircraft);
             let marker = connectedAircraftMarkers.get(aircraft.user_id);
             if (!marker) {
@@ -3051,6 +3500,7 @@
             connectedAircraftData.delete(userId);
             if (selectedConnectedAircraftId === userId) selectedConnectedAircraftId = null;
           }
+          syncGlobeAircraft();
           updateFlightDetailsPanel();
           if (settings.followSelectedFlight && selectedConnectedAircraftId !== null) {
             const trackedAircraft = connectedAircraftData.get(selectedConnectedAircraftId);
@@ -3195,7 +3645,9 @@
             scheduleAtcLabels();
             break;
           case "followSelectedFlight":
-            if (value && activeMapMode === "connected" && selectedConnectedAircraftId !== null) {
+            if (is3dView) {
+              syncGlobeAircraft();
+            } else if (value && activeMapMode === "connected" && selectedConnectedAircraftId !== null) {
               const aircraft = connectedAircraftData.get(selectedConnectedAircraftId);
               if (aircraft) {
                 map.panTo([aircraft.latitude, aircraft.longitude], { animate: true, duration: .35 });
@@ -3255,10 +3707,24 @@
       });
       settingsControls.forEach(control => control.addEventListener("change", handleSettingChange));
       function resetMapView(animate = true) {
+        if (is3dView && globeViewer) {
+          globeViewer.trackedEntity = undefined;
+          globeViewer.camera.flyTo({
+            destination: globalThis.Cesium.Cartesian3.fromDegrees(0, 15, 20_000_000),
+            orientation: {
+              heading: 0,
+              pitch: globalThis.Cesium.Math.toRadians(-90),
+              roll: 0
+            },
+            duration: animate ? 1 : 0
+          });
+          return;
+        }
         map.setView([20, 0], 2, { animate });
       }
 
       document.querySelector("[data-reset-map-view]").addEventListener("click", resetMapView);
+      globeViewToggle.addEventListener("click", () => void set3dView(!is3dView));
       function setHeadingMode(enabled) {
         if (headingModeEnabled === enabled) return;
         headingModeEnabled = enabled;
@@ -3769,6 +4235,8 @@
         selectedAircraftId = id;
         trackedAircraftId = id;
         renderAircraftMarkers();
+        syncGlobeAircraft();
+        focusGlobeAircraft(id, "geofs");
         if (settings.followSelectedFlight && activeMapMode === "geofs") {
           const aircraft = aircraftData.get(id);
           map.panTo([aircraft.latitude, aircraft.longitude], { animate: true, duration: .35 });
@@ -3789,6 +4257,8 @@
           ));
         }
         updateFlightDetailsPanel();
+        syncGlobeAircraft();
+        focusGlobeAircraft(id, "connected");
         if (settings.followSelectedFlight) {
           map.panTo([aircraft.latitude, aircraft.longitude], { animate: true, duration: .35 });
         }
@@ -3804,12 +4274,14 @@
             marker.setIcon(createAircraftIcon(aircraft?.heading));
           }
           updateFlightDetailsPanel();
+          syncGlobeAircraft();
           return;
         }
         if (selectedAircraftId === null) return;
         if (trackedAircraftId === selectedAircraftId) trackedAircraftId = null;
         selectedAircraftId = null;
         renderAircraftMarkers();
+        syncGlobeAircraft();
       }
 
       function renderFlightDetailRows(container, rows) {
@@ -4265,6 +4737,7 @@
         }
 
         renderAircraftMarkers();
+        syncGlobeAircraft();
         if (settings.followSelectedFlight && activeMapMode === "geofs" && trackedAircraftId !== null) {
           const trackedAircraft = aircraftData.get(trackedAircraftId);
           if (trackedAircraft) {
@@ -4413,11 +4886,16 @@
         if (requestedPage === "radar") {
           window.requestAnimationFrame(() => {
             map.invalidateSize({ pan: false });
+            if (globeViewer && is3dView) {
+              globeViewer.useDefaultRenderLoop = true;
+              globeViewer.resize();
+            }
             if (enteringRadar) resetMapView(false);
             syncMapModeControls();
             startRadarFeeds();
           });
         } else {
+          if (globeViewer) globeViewer.useDefaultRenderLoop = false;
           if (aircraftRefreshTimeout !== null) {
             window.clearTimeout(aircraftRefreshTimeout);
             aircraftRefreshTimeout = null;
