@@ -1062,10 +1062,6 @@
         height: 38px;
       }
 
-      .aircraft-icon--military {
-        color: #c8d99a;
-      }
-
       #map.atc-view .aircraft-icon {
         color: #38a5ff;
       }
@@ -4367,7 +4363,6 @@
           "aircraft-icon",
           `aircraft-icon--${profile.shape}`,
           `aircraft-icon--${profile.size}`,
-          profile.military ? "aircraft-icon--military" : "",
           classSuffix
         ].filter(Boolean).join(" ");
         const style = highlighted
@@ -4375,7 +4370,7 @@
           : `transform: rotate(${angle}deg)`;
         return L.divIcon({
           className: "aircraft-marker",
-          html: `<svg class="${classes}" viewBox="0 0 32 32" aria-hidden="true" style="${style}">${aircraftIconShapes[profile.shape]}</svg>`,
+          html: `<svg class="${classes}" viewBox="0 0 32 32" aria-hidden="true" style="${style}"><g fill="currentColor" stroke="#111827" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">${aircraftIconShapes[profile.shape]}</g></svg>`,
           iconSize: [profile.pixelSize, profile.pixelSize],
           iconAnchor: [profile.pixelSize / 2, profile.pixelSize / 2]
         });
