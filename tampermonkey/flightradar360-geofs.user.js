@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FlightRadar360 GeoFS Flight Details
 // @namespace    https://flightradar360.github.io/
-// @version      1.4.0
+// @version      1.5.0
 // @description  Share GeoFS flight details and position with the FlightRadar360 connected-users map.
 // @homepageURL  https://flightradar360.github.io/
 // @downloadURL  https://flightradar360.github.io/tampermonkey/flightradar360-geofs.user.js
@@ -490,6 +490,13 @@
       const session = await getSharingSession();
       if (!sharingEnabled) return;
       const altitude = Number(coordinates[2]);
+      const geofs = unsafeWindow.geofs;
+      const rawHeading = typeof geofs?.api?.getHeading === "function"
+        ? Number(geofs.api.getHeading(geofs.aircraft?.instance))
+        : NaN;
+      const heading = Number.isFinite(rawHeading)
+        ? ((rawHeading % 360) + 360) % 360
+        : null;
       const result = await sharingClient.from("connected_aircraft").upsert({
         user_id: session.user.id,
         callsign: data.callsign,
@@ -498,6 +505,7 @@
         squawk: data.squawk || null,
         latitude,
         longitude,
+        heading,
         altitude_m: Number.isFinite(altitude) ? altitude : null,
         updated_at: new Date().toISOString()
       }, { onConflict: "user_id" });

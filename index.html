@@ -3,11 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111827" />
-    <meta name="description" content="Explore the GeoFS virtual skies with FlightRadar360, a community-built live radar and flight information hub." />
-    <title>FlightRadar360</title>
+    <meta name="theme-color" content="#070b11" />
+    <meta name="description" content="Track live GeoFS multiplayer aircraft, share your flight with Connected Users, and explore virtual skies with FlightRadar360's satellite radar and aviation tools." />
+    <link rel="canonical" href="https://flightradar360.github.io/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FlightRadar360" />
+    <meta property="og:title" content="FlightRadar360 | Live GeoFS Flight Radar" />
+    <meta property="og:description" content="Track live GeoFS multiplayer aircraft, share your flight with Connected Users, and explore virtual skies with FlightRadar360's satellite radar and aviation tools." />
+    <meta property="og:url" content="https://flightradar360.github.io/" />
+    <meta property="og:image" content="https://flightradar360.github.io/assets/flightradar360-wordmark.png" />
+    <meta property="og:image:alt" content="FlightRadar360 logo" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="FlightRadar360 | Live GeoFS Flight Radar" />
+    <meta name="twitter:description" content="Track live GeoFS multiplayer aircraft, share your flight with Connected Users, and explore virtual skies with FlightRadar360's satellite radar and aviation tools." />
+    <meta name="twitter:image" content="https://flightradar360.github.io/assets/flightradar360-wordmark.png" />
+    <title>FlightRadar360 | Live GeoFS Flight Radar</title>
     <link rel="icon" type="image/png" href="./assets/flightradar360-favicon.png" />
     <link rel="apple-touch-icon" href="./assets/flightradar360-favicon.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "FlightRadar360",
+        "url": "https://flightradar360.github.io/",
+        "description": "A community-built live radar for GeoFS multiplayer aircraft, Connected Users, and virtual aviation."
+      }
+    </script>
     <link
       rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -2624,6 +2645,7 @@
       if (settings.showAircraft) aircraftLayer.addTo(map);
       const connectedAircraftLayer = L.layerGroup();
       const connectedAircraftMarkers = new Map();
+      const connectedAircraftData = new Map();
       let connectedMapError = false;
       let connectedMapClient = null;
       let connectedMapRefreshInFlight = false;
@@ -2678,6 +2700,7 @@
       let initialLoadFailed = false;
       let highlightedAircraftId = null;
       let selectedAircraftId = null;
+      let selectedConnectedAircraftId = null;
       let trackedAircraftId = null;
       let highlightTimeout = null;
       let headingModeEnabled = false;
@@ -2718,7 +2741,7 @@
         pilotCountContainer.hidden = isConnectedMode || !settings.showPilotCount;
         atcToggle.hidden = isConnectedMode;
         searchContainer.hidden = isConnectedMode || !settings.showSearch;
-        flightDetailsPanel.hidden = isConnectedMode;
+        flightDetailsPanel.hidden = false;
         mapLoading.hidden = isConnectedMode || (initialLoadResolved && !initialLoadFailed);
         mapContainer.setAttribute(
           "aria-label",
@@ -2750,6 +2773,7 @@
         const view = mapModeViews[mode];
         map.setView(view?.center ?? [20, 0], view?.zoom ?? 2, { animate: true });
         renderAircraftMarkers();
+        updateFlightDetailsPanel();
         if (mode === "geofs") restoreAircraftFromHash();
         else void refreshConnectedAircraft();
       }
@@ -2944,38 +2968,6 @@
         }, 7000);
       }
 
-      function createConnectedPopup(aircraft) {
-        const content = document.createElement("div");
-        const heading = document.createElement("strong");
-        heading.textContent = aircraft.callsign;
-        content.append(heading);
-        for (const [label, value] of [
-          ["Route", `${aircraft.departure_icao} → ${aircraft.arrival_icao}`],
-          ["Squawk", aircraft.squawk || "Not provided"],
-          ["Altitude", Number.isFinite(aircraft.altitude_m)
-            ? `${Math.round(aircraft.altitude_m).toLocaleString()} m`
-            : "Not provided"],
-          ["Updated", new Date(aircraft.updated_at).toLocaleTimeString()]
-        ]) {
-          const row = document.createElement("div");
-          row.textContent = `${label}: ${value}`;
-          content.append(row);
-        }
-        return content;
-      }
-
-      function createConnectedAircraftIcon() {
-        return L.divIcon({
-          className: "aircraft-marker",
-          html: aircraftIconSvg.replace(
-            'class="aircraft-icon"',
-            'class="aircraft-icon" style="transform:rotate(0deg); color:#43d9ed"'
-          ),
-          iconSize: [30, 30],
-          iconAnchor: [15, 15]
-        });
-      }
-
       function setConnectedMapStatus(title, message, isError = false) {
         connectedMapError = isError;
         connectedMapTitle.textContent = title;
@@ -2993,7 +2985,7 @@
           const freshSince = new Date(Date.now() - 45_000).toISOString();
           const result = await client
             .from("connected_aircraft")
-            .select("user_id,callsign,departure_icao,arrival_icao,squawk,latitude,longitude,altitude_m,updated_at")
+            .select("user_id,callsign,departure_icao,arrival_icao,squawk,latitude,longitude,heading,altitude_m,updated_at")
             .gt("updated_at", freshSince)
             .order("updated_at", { ascending: false });
           if (result.error) throw result.error;
@@ -3009,6 +3001,9 @@
               typeof aircraft.longitude !== "number" ||
               !Number.isFinite(aircraft.latitude) ||
               !Number.isFinite(aircraft.longitude) ||
+              (aircraft.heading !== null &&
+                (typeof aircraft.heading !== "number" || !Number.isFinite(aircraft.heading) ||
+                  aircraft.heading < 0 || aircraft.heading >= 360)) ||
               aircraft.latitude < -90 || aircraft.latitude > 90 ||
               aircraft.longitude < -180 || aircraft.longitude > 180 ||
               !Number.isFinite(Date.parse(aircraft.updated_at))
@@ -3016,19 +3011,36 @@
             if (!passesAircraftFilter(aircraft)) continue;
 
             visibleIds.add(aircraft.user_id);
+            const connectedAircraft = {
+              id: aircraft.user_id,
+              callsign: aircraft.callsign,
+              departure: aircraft.departure_icao,
+              arrival: aircraft.arrival_icao,
+              squawk: aircraft.squawk,
+              latitude: aircraft.latitude,
+              longitude: aircraft.longitude,
+              heading: aircraft.heading,
+              altitudeMeters: aircraft.altitude_m,
+              lastSeenAt: Date.parse(aircraft.updated_at),
+              flightStatus: "Live sharing"
+            };
+            connectedAircraftData.set(aircraft.user_id, connectedAircraft);
             let marker = connectedAircraftMarkers.get(aircraft.user_id);
             if (!marker) {
               marker = L.marker([aircraft.latitude, aircraft.longitude], {
-                icon: createConnectedAircraftIcon(),
+                icon: createAircraftIcon(connectedAircraft.heading, selectedConnectedAircraftId === aircraft.user_id),
                 title: aircraft.callsign,
                 riseOnHover: true
               }).addTo(connectedAircraftLayer);
-              marker.bindPopup(createConnectedPopup(aircraft));
+              marker.on("click", () => selectConnectedAircraft(aircraft.user_id));
               connectedAircraftMarkers.set(aircraft.user_id, marker);
             } else {
               marker.setLatLng([aircraft.latitude, aircraft.longitude]);
+              marker.setIcon(createAircraftIcon(
+                connectedAircraft.heading,
+                selectedConnectedAircraftId === aircraft.user_id
+              ));
               marker.options.title = aircraft.callsign;
-              marker.setPopupContent(createConnectedPopup(aircraft));
             }
           }
 
@@ -3036,6 +3048,18 @@
             if (visibleIds.has(userId)) continue;
             connectedAircraftLayer.removeLayer(marker);
             connectedAircraftMarkers.delete(userId);
+            connectedAircraftData.delete(userId);
+            if (selectedConnectedAircraftId === userId) selectedConnectedAircraftId = null;
+          }
+          updateFlightDetailsPanel();
+          if (settings.followSelectedFlight && selectedConnectedAircraftId !== null) {
+            const trackedAircraft = connectedAircraftData.get(selectedConnectedAircraftId);
+            if (trackedAircraft) {
+              map.panTo(
+                [trackedAircraft.latitude, trackedAircraft.longitude],
+                { animate: true, duration: .35 }
+              );
+            }
           }
           setConnectedMapStatus(
             "No connected users yet",
@@ -3142,7 +3166,10 @@
               if (passesAircraftFilter({ callsign: marker.options.title })) continue;
               connectedAircraftLayer.removeLayer(marker);
               connectedAircraftMarkers.delete(userId);
+              connectedAircraftData.delete(userId);
+              if (selectedConnectedAircraftId === userId) selectedConnectedAircraftId = null;
             }
+            updateFlightDetailsPanel();
             if (activeMapMode === "connected") void refreshConnectedAircraft();
             break;
           case "showAircraft":
@@ -3168,7 +3195,12 @@
             scheduleAtcLabels();
             break;
           case "followSelectedFlight":
-            if (value && activeMapMode === "geofs" && trackedAircraftId !== null) {
+            if (value && activeMapMode === "connected" && selectedConnectedAircraftId !== null) {
+              const aircraft = connectedAircraftData.get(selectedConnectedAircraftId);
+              if (aircraft) {
+                map.panTo([aircraft.latitude, aircraft.longitude], { animate: true, duration: .35 });
+              }
+            } else if (value && activeMapMode === "geofs" && trackedAircraftId !== null) {
               const aircraft = aircraftData.get(trackedAircraftId);
               if (aircraft) {
                 map.panTo(
@@ -3604,10 +3636,11 @@
       });
 
       function createAircraftIcon(heading, highlighted = false) {
+        const angle = Number.isFinite(heading) ? ((heading % 360) + 360) % 360 : 0;
         const classSuffix = highlighted ? " is-highlighted" : "";
         const style = highlighted
-          ? `transform: rotate(${heading}deg) scale(1.55); color: #ffd166`
-          : `transform: rotate(${heading}deg)`;
+          ? `transform: rotate(${angle}deg) scale(1.55); color: #ffd166`
+          : `transform: rotate(${angle}deg)`;
         return L.divIcon({
           className: "aircraft-marker",
           html: aircraftIconSvg.replace(
@@ -3732,6 +3765,7 @@
 
       function selectAircraft(id) {
         if (!aircraftData.has(id)) return;
+        selectedConnectedAircraftId = null;
         selectedAircraftId = id;
         trackedAircraftId = id;
         renderAircraftMarkers();
@@ -3741,7 +3775,37 @@
         }
       }
 
+      function selectConnectedAircraft(id) {
+        const aircraft = connectedAircraftData.get(id);
+        if (!aircraft || !passesAircraftFilter(aircraft)) return;
+        selectedAircraftId = null;
+        selectedConnectedAircraftId = id;
+        trackedAircraftId = id;
+        for (const [userId, marker] of connectedAircraftMarkers) {
+          const connectedAircraft = connectedAircraftData.get(userId);
+          marker.setIcon(createAircraftIcon(
+            connectedAircraft?.heading,
+            userId === selectedConnectedAircraftId
+          ));
+        }
+        updateFlightDetailsPanel();
+        if (settings.followSelectedFlight) {
+          map.panTo([aircraft.latitude, aircraft.longitude], { animate: true, duration: .35 });
+        }
+      }
+
       function closeSelectedFlight() {
+        if (activeMapMode === "connected") {
+          if (selectedConnectedAircraftId === null) return;
+          if (trackedAircraftId === selectedConnectedAircraftId) trackedAircraftId = null;
+          selectedConnectedAircraftId = null;
+          for (const [userId, marker] of connectedAircraftMarkers) {
+            const aircraft = connectedAircraftData.get(userId);
+            marker.setIcon(createAircraftIcon(aircraft?.heading));
+          }
+          updateFlightDetailsPanel();
+          return;
+        }
         if (selectedAircraftId === null) return;
         if (trackedAircraftId === selectedAircraftId) trackedAircraftId = null;
         selectedAircraftId = null;
@@ -3777,9 +3841,13 @@
       }
 
       function updateFlightDetailsPanel() {
-        const aircraft = selectedAircraftId === null ? null : aircraftData.get(selectedAircraftId);
+        const isConnectedAircraft = activeMapMode === "connected";
+        const aircraft = isConnectedAircraft
+          ? selectedConnectedAircraftId === null ? null : connectedAircraftData.get(selectedConnectedAircraftId)
+          : selectedAircraftId === null ? null : aircraftData.get(selectedAircraftId);
         if (!aircraft || !passesAircraftFilter(aircraft)) {
-          selectedAircraftId = null;
+          if (isConnectedAircraft) selectedConnectedAircraftId = null;
+          else selectedAircraftId = null;
           flightDetailsPanel.classList.remove("is-open");
           flightDetailsPanel.setAttribute("aria-hidden", "true");
           flightDetailsTitle.textContent = "Flight details";
@@ -3791,7 +3859,7 @@
           return;
         }
 
-        flightLinkButton.hidden = hasFooIdentity(aircraft);
+        flightLinkButton.hidden = isConnectedAircraft || hasFooIdentity(aircraft);
         flightDetailsPanel.classList.add("is-open");
         flightDetailsPanel.setAttribute("aria-hidden", "false");
         flightDetailsTitle.textContent = aircraft.callsign || "Flight details";
@@ -3803,6 +3871,10 @@
           : null;
         const flightRows = [
           aircraft.callsign ? ["Callsign", aircraft.callsign] : null,
+          isConnectedAircraft && aircraft.departure && aircraft.arrival
+            ? ["Route", `${aircraft.departure} → ${aircraft.arrival}`]
+            : null,
+          isConnectedAircraft && aircraft.squawk ? ["Squawk", aircraft.squawk] : null,
           aircraftTypeName ? ["Aircraft", aircraftTypeName] : null,
           Number.isFinite(aircraft.altitudeMeters)
             ? ["Altitude", formatAltitude(aircraft.altitudeMeters)]
