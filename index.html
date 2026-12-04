@@ -1052,6 +1052,20 @@
         transform-origin: center;
       }
 
+      .aircraft-icon--small {
+        width: 24px;
+        height: 24px;
+      }
+
+      .aircraft-icon--large {
+        width: 38px;
+        height: 38px;
+      }
+
+      .aircraft-icon--military {
+        color: #c8d99a;
+      }
+
       #map.atc-view .aircraft-icon {
         color: #38a5ff;
       }
@@ -2278,7 +2292,8 @@
               aircraft types use low-poly models with a clean generic paint finish and subtle surface
               details, from the
               <a href="https://github.com/GoLocalNear/livetaiwan-aircraft-models" target="_blank" rel="noopener noreferrer">GPL-2.0-or-later aircraft model collection</a>;
-              unsupported types keep a direction marker instead of showing the wrong aircraft.
+              unsupported types keep a direction marker instead of showing the wrong aircraft. In 2D,
+              known types get matching military, helicopter, widebody, regional, or small-aircraft icons.
             </p>
           </article>
           <article class="docs-card" data-reveal>
@@ -2799,10 +2814,6 @@
         [/\bpilatus\s+pc[- ]?21\b/i, "flightairmap/PC21.glb"],
         [/\bdiamond\s+ask[- ]?21\b|\bask[- ]?21\b/i, "flightairmap/AS21.glb"]
       ];
-      const globeAircraftBillboardUrl = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="#43d9ed" stroke="#07111b" stroke-width="1.1"/></svg>'
-      )}`;
-
       function getGlobeAircraftModelPath(aircraft) {
         const typeName = getAircraftTypeName(aircraft);
         if (!typeName) return null;
@@ -2812,6 +2823,12 @@
       function getGlobeAircraftModelUrl(aircraft) {
         const path = getGlobeAircraftModelPath(aircraft);
         return path ? `${globeAircraftModelsBaseUrl}/${path}` : null;
+      }
+
+      function getGlobeAircraftBillboardUrl(aircraft) {
+        const profile = getAircraftIconProfile(aircraft);
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><g fill="#43d9ed" stroke="#07111b" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.1">${aircraftIconShapes[profile.shape]}</g></svg>`;
+        return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
       }
 
       function getGlobeAircraftPaintShader() {
@@ -3032,6 +3049,7 @@
             ? selectedAircraftId === aircraft.id
             : selectedConnectedAircraftId === aircraft.id;
           const modelUrl = getGlobeAircraftModelUrl(aircraft);
+          const iconProfile = getAircraftIconProfile(aircraft);
           const entity = globeViewer.entities.add({
             id: entityId,
             name: aircraft.callsign || "Live aircraft",
@@ -3052,15 +3070,15 @@
             } : {}),
             billboard: {
               show: !modelUrl,
-              image: globeAircraftBillboardUrl,
-              width: 34,
-              height: 34,
+              image: getGlobeAircraftBillboardUrl(aircraft),
+              width: iconProfile.pixelSize,
+              height: iconProfile.pixelSize,
               rotation: new Cesium.CallbackProperty(() =>
                 -Cesium.Math.toRadians(interpolateGlobeAircraft(state).heading), false),
               color: isSelected ? Cesium.Color.fromCssColorString("#ffd166") : Cesium.Color.WHITE
             }
           });
-          globeAircraftEntities.set(entityId, { entity, state, modelPath });
+          globeAircraftEntities.set(entityId, { entity, state, modelPath, iconProfileKey: iconProfile.key });
           return;
         }
 
@@ -3104,6 +3122,13 @@
         const isSelected = source === "geofs"
           ? selectedAircraftId === aircraft.id
           : selectedConnectedAircraftId === aircraft.id;
+        const iconProfile = getAircraftIconProfile(aircraft);
+        if (!entity.model && entityRecord.iconProfileKey !== iconProfile.key) {
+          entity.billboard.image = getGlobeAircraftBillboardUrl(aircraft);
+          entity.billboard.width = iconProfile.pixelSize;
+          entity.billboard.height = iconProfile.pixelSize;
+          entityRecord.iconProfileKey = iconProfile.key;
+        }
         entity.name = aircraft.callsign || "Live aircraft";
         if (entity.model) {
           entity.model.silhouetteColor = isSelected
@@ -3316,8 +3341,22 @@
       let headingMarker = null;
       let headingScreenAngle = null;
       const mapContainer = map.getContainer();
-      const aircraftIconSvg =
-        '<svg class="aircraft-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="#111827" stroke-width=".8" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
+      const aircraftIconShapes = {
+        airliner:
+          '<path d="M16 2.5c-1.1 0-1.7 1-1.7 2.2v6.2L3.5 17v3l10.8-3.1v7l-3.1 2v1.7l4.8-1.2 4.8 1.2v-1.7l-3.1-2v-7L28.5 20v-3l-10.8-6.1V4.7c0-1.2-.6-2.2-1.7-2.2Z"/>',
+        widebody:
+          '<path d="M16 1.5c-1.2 0-1.8 1.1-1.8 2.4v7.4L1.5 17v3.2l12.7-3v7.1l-3.4 2.1v1.8l5.2-1.2 5.2 1.2v-1.8l-3.4-2.1v-7.1l12.7 3V17l-12.7-5.7V3.9c0-1.3-.6-2.4-1.8-2.4Z"/><path d="M7.2 15.4h2.3v3.3H7.2zm7.1-1.3h3.4v3.3h-3.4zm6.2 1.3h2.3v3.3h-2.3z"/>',
+        prop:
+          '<path d="M16 3 18 12l9 4.3-.8 2L18 16v7l3 2v1.7L16 25.5l-5 1.2V25l3-2v-7l-8.2 2.3-.8-2L14 12l2-9Z"/><path d="M12.5 1.5h7v1.3h-7z"/>',
+        fighter:
+          '<path d="M16 1.5 18.1 10l12 9.2-1 2.1-11-4.1v7.4l3.3 2.2v1.7L16 27.1l-5.4 1.4v-1.7l3.3-2.2v-7.4L3 21.3l-1-2.1L14 10l2-8.5Z"/><path d="m8 16 2.6.7-.5 2L7.5 18zM24 16l-2.6.7.5 2 2.6-.7z"/>',
+        militaryJet:
+          '<path d="M16 2c-1.1 0-1.7 1-1.7 2.2v6.2L3 17v3l11.3-3v7l-3.1 2v1.7l4.8-1.2 4.8 1.2V26l-3.1-2v-7L29 20v-3l-11.3-6.6V4.2C17.7 3 17.1 2 16 2Z"/>',
+        militaryTransport:
+          '<path d="M16 2c-1.1 0-1.7 1-1.7 2.2v6.4L1.2 15.8v3.4l13.1-2.7v7.5l-3.4 2.1v1.7l5.1-1.2 5.1 1.2v-1.7l-3.4-2.1v-7.5l13.1 2.7v-3.4l-13.1-5.2V4.2C17.7 3 17.1 2 16 2Z"/><path d="M6.5 14.4h2v3h-2zm6.2-1.1h1.7v3h-1.7zm7.1 0h1.7v3h-1.7zm5.2 1.1h2v3h-2z"/>',
+        helicopter:
+          '<path d="M15 5h2v6l7.8 5.8-1.2 1.6-6.6-3.7v5.1l2.4 2v1.5l-3.4-.8-3.4.8v-1.5l2.4-2v-5.1l-6.6 3.7-1.2-1.6 7.8-5.8z"/><path d="M3 4h26v1.6H3z"/>'
+      };
 
       function syncAircraftLayerVisibility() {
         if (settings.showAircraft && activeMapMode === "geofs") aircraftLayer.addTo(map);
@@ -3691,7 +3730,7 @@
             let marker = connectedAircraftMarkers.get(aircraft.user_id);
             if (!marker) {
               marker = L.marker([aircraft.latitude, aircraft.longitude], {
-                icon: createAircraftIcon(connectedAircraft.heading, selectedConnectedAircraftId === aircraft.user_id),
+                icon: createAircraftIcon(connectedAircraft, selectedConnectedAircraftId === aircraft.user_id),
                 title: aircraft.callsign,
                 riseOnHover: true
               }).addTo(connectedAircraftLayer);
@@ -3700,7 +3739,7 @@
             } else {
               marker.setLatLng([aircraft.latitude, aircraft.longitude]);
               marker.setIcon(createAircraftIcon(
-                connectedAircraft.heading,
+                connectedAircraft,
                 selectedConnectedAircraftId === aircraft.user_id
               ));
               marker.options.title = aircraft.callsign;
@@ -4318,20 +4357,27 @@
         focusAircraft(firstResult.dataset.aircraftId);
       });
 
-      function createAircraftIcon(heading, highlighted = false) {
-        const angle = Number.isFinite(heading) ? ((heading % 360) + 360) % 360 : 0;
+      function createAircraftIcon(aircraft, highlighted = false) {
+        const profile = getAircraftIconProfile(aircraft);
+        const angle = Number.isFinite(aircraft?.heading)
+          ? ((aircraft.heading % 360) + 360) % 360
+          : 0;
         const classSuffix = highlighted ? " is-highlighted" : "";
+        const classes = [
+          "aircraft-icon",
+          `aircraft-icon--${profile.shape}`,
+          `aircraft-icon--${profile.size}`,
+          profile.military ? "aircraft-icon--military" : "",
+          classSuffix
+        ].filter(Boolean).join(" ");
         const style = highlighted
           ? `transform: rotate(${angle}deg) scale(1.55); color: #ffd166`
           : `transform: rotate(${angle}deg)`;
         return L.divIcon({
           className: "aircraft-marker",
-          html: aircraftIconSvg.replace(
-            'class="aircraft-icon"',
-            `class="aircraft-icon${classSuffix}" style="${style}"`
-          ),
-          iconSize: [30, 30],
-          iconAnchor: [15, 15]
+          html: `<svg class="${classes}" viewBox="0 0 32 32" aria-hidden="true" style="${style}">${aircraftIconShapes[profile.shape]}</svg>`,
+          iconSize: [profile.pixelSize, profile.pixelSize],
+          iconAnchor: [profile.pixelSize / 2, profile.pixelSize / 2]
         });
       }
 
@@ -4467,10 +4513,12 @@
         trackedAircraftId = id;
         for (const [userId, marker] of connectedAircraftMarkers) {
           const connectedAircraft = connectedAircraftData.get(userId);
-          marker.setIcon(createAircraftIcon(
-            connectedAircraft?.heading,
-            userId === selectedConnectedAircraftId
-          ));
+          if (connectedAircraft) {
+            marker.setIcon(createAircraftIcon(
+              connectedAircraft,
+              userId === selectedConnectedAircraftId
+            ));
+          }
         }
         updateFlightDetailsPanel();
         syncGlobeAircraft();
@@ -4486,7 +4534,7 @@
           selectedConnectedAircraftId = null;
           for (const [userId, marker] of connectedAircraftMarkers) {
             const aircraft = connectedAircraftData.get(userId);
-            marker.setIcon(createAircraftIcon(aircraft?.heading));
+            if (aircraft) marker.setIcon(createAircraftIcon(aircraft));
           }
           updateFlightDetailsPanel();
           syncGlobeAircraft();
@@ -4688,6 +4736,45 @@
         return aircraft.aircraftTypeId ? aircraftTypeNames.get(aircraft.aircraftTypeId) || null : null;
       }
 
+      function classifyAircraftType(typeName) {
+        const name = typeof typeName === "string" ? typeName.toLocaleLowerCase() : "";
+        const helicopter = /\b(?:helicopter|rotorcraft|black hawk|apache|chinook|uh[- ]?60|ah[- ]?64|ch[- ]?47|mi[- ]?(?:8|17|24|26|28)|ec135|ec145|bell\s*(?:206|407|412))\b/i.test(name);
+        const militaryHelicopter = /\b(?:black hawk|apache|chinook|uh[- ]?60|ah[- ]?64|ch[- ]?47|mi[- ]?(?:8|17|24|26|28))\b/i.test(name);
+        const militaryTransport = /\b(?:c[- ]?(?:5|17|130)|kc[- ]?(?:10|46|130)|a400m|an[- ]?(?:124|225)|il[- ]?76)\b|\b(?:hercules|globemaster|galaxy|stratotanker)\b/i.test(name);
+        const military = militaryTransport || militaryHelicopter ||
+          /\b(?:military|fighter|bomber|air force|navy|marine|army|interceptor|gunship|combat|reconnaissance|f\/a[- ]?\d+[a-z]?|f[- ]?\d+[a-z]?|a[- ]?(?:4|6|7|10|12)|b[- ]?(?:1|2|52)|p[- ]?(?:3|8|38)[a-z]?|t[- ]?(?:6|38)|mig[- ]?\d+[a-z]?|su[- ]?\d+[a-z]?|j[- ]?\d+[a-z]?|eurofighter|rafale|gripen|mirage|tornado|jas[- ]?39|harrier|tomcat|raptor|fighting falcon|super hornet|lightning ii|thunderbolt|corsair|mustang|spitfire|black widow|yak[- ]?\d+)\b/i.test(name);
+
+        if (helicopter) {
+          return { shape: "helicopter", size: "small", pixelSize: 26, military, key: `helicopter:${military}` };
+        }
+        if (militaryTransport) {
+          return { shape: "militaryTransport", size: "large", pixelSize: 38, military: true, key: "militaryTransport" };
+        }
+        if (military) {
+          if (/\bp[- ]?(?:3|8)[a-z]?\b/i.test(name)) {
+            return { shape: "militaryJet", size: "large", pixelSize: 36, military: true, key: "militaryJet" };
+          }
+          return { shape: "fighter", size: "medium", pixelSize: 30, military: true, key: "fighter" };
+        }
+        if (/\b(?:citation|learjet|gulfstream|phenom|legacy|falcon\s?\d{2,3}|vision jet)\b/i.test(name)) {
+          return { shape: "airliner", size: "small", pixelSize: 25, military: false, key: "airliner:small" };
+        }
+        if (/\b(?:a330|a33x|a340|a34x|a350|a35x|a380|747|74x|767|76x|777|77x|787|78x|a400m|an[- ]?124|an[- ]?225|il[- ]?76|md[- ]?11|beluga|c5 galaxy)\b/i.test(name)) {
+          return { shape: "widebody", size: "large", pixelSize: 38, military: false, key: "widebody" };
+        }
+        if (/\b(?:cessna(?!\s+citation)|piper|cirrus|diamond|beechcraft|robinson|ultralight|glider|extra\s|pa[- ]?\d+|sr[- ]?\d+|ask[- ]?\d+|c152|c172|c182)\b/i.test(name)) {
+          return { shape: "prop", size: "small", pixelSize: 24, military: false, key: "prop:small" };
+        }
+        if (/\b(?:atr[- ]?\d+|dash[- ]?8|dhc[- ]?\d+|caravan|pc[- ]?12|turboprop)\b/i.test(name)) {
+          return { shape: "prop", size: "medium", pixelSize: 30, military: false, key: "prop:medium" };
+        }
+        return { shape: "airliner", size: "medium", pixelSize: 30, military: false, key: "airliner:medium" };
+      }
+
+      function getAircraftIconProfile(aircraft) {
+        return classifyAircraftType(getAircraftTypeName(aircraft));
+      }
+
       function createCallsignTooltip(callsign) {
         const label = document.createElement("span");
         label.textContent = callsign;
@@ -4879,7 +4966,7 @@
           const highlighted = id === highlightedAircraftId || id === selectedAircraftId;
           if (!current) {
             const marker = L.marker(position, {
-              icon: createAircraftIcon(aircraft.heading, highlighted),
+              icon: createAircraftIcon(aircraft, highlighted),
               keyboard: false
             }).addTo(aircraftLayer);
             marker.on("click", () => selectAircraft(id));
@@ -4890,7 +4977,8 @@
               callsignTooltipEnabled: null,
               latitude: aircraft.latitude,
               longitude: aircraft.longitude,
-              highlighted
+              highlighted,
+              iconProfileKey: getAircraftIconProfile(aircraft).key
             };
             aircraftMarkers.set(id, record);
             updateAircraftCallsignTooltip(record, aircraft.callsign);
@@ -4902,10 +4990,16 @@
             current.latitude = aircraft.latitude;
             current.longitude = aircraft.longitude;
           }
-          if (current.heading !== aircraft.heading || current.highlighted !== highlighted) {
-            current.marker.setIcon(createAircraftIcon(aircraft.heading, highlighted));
+          const iconProfileKey = getAircraftIconProfile(aircraft).key;
+          if (
+            current.heading !== aircraft.heading ||
+            current.highlighted !== highlighted ||
+            current.iconProfileKey !== iconProfileKey
+          ) {
+            current.marker.setIcon(createAircraftIcon(aircraft, highlighted));
             current.heading = aircraft.heading;
             current.highlighted = highlighted;
+            current.iconProfileKey = iconProfileKey;
           }
           updateAircraftCallsignTooltip(current, aircraft.callsign);
         }
@@ -4983,6 +5077,15 @@
         if (!aircraftTypeNames.size) throw new Error("GeoFS aircraft catalog contained no aircraft names");
 
         renderAircraftMarkers();
+        for (const [userId, marker] of connectedAircraftMarkers) {
+          const aircraft = connectedAircraftData.get(userId);
+          if (aircraft) {
+            marker.setIcon(createAircraftIcon(
+              aircraft,
+              userId === selectedConnectedAircraftId
+            ));
+          }
+        }
         syncGlobeAircraft();
       }
 
