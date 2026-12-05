@@ -2831,43 +2831,9 @@
         if (globeAircraftPaintShader) return globeAircraftPaintShader;
         const Cesium = globalThis.Cesium;
         globeAircraftPaintShader = new Cesium.CustomShader({
-          varyings: {
-            v_aircraftPositionMC: Cesium.VaryingType.VEC3,
-            v_aircraftNormalMC: Cesium.VaryingType.VEC3
-          },
-          vertexShaderText: `
-            void vertexMain(VertexInput vsInput, inout czm_modelVertexOutput vsOutput) {
-              v_aircraftPositionMC = vsInput.attributes.positionMC;
-              v_aircraftNormalMC = normalize(vsInput.attributes.normalMC);
-            }
-          `,
           fragmentShaderText: `
             void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
-              vec3 position = v_aircraftPositionMC;
-              vec3 normal = normalize(v_aircraftNormalMC);
-              vec3 paint = mix(material.diffuse, vec3(0.86, 0.91, 0.95), 0.62);
-              float horizontalSurface = smoothstep(0.72, 0.94, abs(normal.y));
-              vec2 panelPosition = position.xz * vec2(0.24, 0.18);
-              vec2 panelFraction = fract(panelPosition);
-              vec2 panelDistance = min(panelFraction, 1.0 - panelFraction);
-              float panelLine = 1.0 - smoothstep(0.008, 0.022, min(panelDistance.x, panelDistance.y));
-              paint = mix(paint, paint * vec3(0.79, 0.84, 0.89), panelLine * horizontalSurface * 0.12);
-
-              float fuselageSide = 1.0 - smoothstep(0.2, 0.68, abs(normal.y));
-              float fuselageCenter = 1.0 - smoothstep(1.25, 2.0, abs(position.x));
-              float accentBand = smoothstep(-1.5, -1.25, position.y)
-                * (1.0 - smoothstep(-0.82, -0.58, position.y))
-                * fuselageSide * fuselageCenter;
-              paint = mix(paint, vec3(0.035, 0.34, 0.45), accentBand * 0.9);
-
-              float windowRow = 1.0 - smoothstep(0.07, 0.17, abs(position.y - 0.25));
-              float windowPosition = fract((position.z + 200.0) / 1.35);
-              float windowShape = smoothstep(0.07, 0.13, windowPosition)
-                * (1.0 - smoothstep(0.55, 0.65, windowPosition));
-              float windows = windowRow * windowShape * fuselageSide * fuselageCenter;
-              paint = mix(paint, vec3(0.025, 0.07, 0.11), windows * 0.92);
-
-              material.diffuse = paint;
+              material.diffuse = vec3(0.86, 0.91, 0.95);
             }
           `
         });
