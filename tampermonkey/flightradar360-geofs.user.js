@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FlightRadar360 GeoFS Flight Details
 // @namespace    https://flightradar360.github.io/
-// @version      1.8.0
+// @version      1.9.0
 // @description  Installing opts you into publicly sharing your live GeoFS position and flight details on the FlightRadar360 Connected Users map. You can stop sharing at any time.
 // @homepageURL  https://flightradar360.github.io/
 // @downloadURL  https://flightradar360.github.io/tampermonkey/flightradar360-geofs.user.js
@@ -776,6 +776,24 @@
     launcher.setAttribute("aria-expanded", "true");
     departureInput.focus();
   });
+  const isolatePanelKeyboard = event => {
+    if (!root.contains(event.target)) return;
+    if (
+      event.type === "keydown" &&
+      !event.repeat &&
+      !event.isComposing &&
+      event.altKey &&
+      event.shiftKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      event.key.toLowerCase() === "f"
+    ) return;
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+  };
+  for (const eventType of ["keydown", "keypress", "keyup"]) {
+    document.addEventListener(eventType, isolatePanelKeyboard, true);
+  }
   document.addEventListener("keydown", event => {
     if (
       event.defaultPrevented ||
@@ -790,6 +808,7 @@
 
     event.preventDefault();
     event.stopPropagation();
+    event.stopImmediatePropagation();
     const open = panel.hidden;
     panel.hidden = !open;
     launcher.hidden = open;
