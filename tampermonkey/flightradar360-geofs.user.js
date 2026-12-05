@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         FlightRadar360 GeoFS Flight Details
 // @namespace    https://flightradar360.github.io/
-// @version      1.6.0
-// @description  Share GeoFS flight details and position with the FlightRadar360 connected-users map.
+// @version      1.7.0
+// @description  Installing opts you into publicly sharing your live GeoFS position and flight details on the FlightRadar360 Connected Users map. You can stop sharing at any time.
 // @homepageURL  https://flightradar360.github.io/
 // @downloadURL  https://flightradar360.github.io/tampermonkey/flightradar360-geofs.user.js
 // @updateURL    https://flightradar360.github.io/tampermonkey/flightradar360-geofs.user.js
@@ -33,8 +33,8 @@
       z-index: 999999;
       top: 50%;
       right: 16px;
-      width: min(320px, calc(100vw - 32px));
-      max-height: min(500px, calc(100dvh - 32px));
+      width: min(310px, calc(100vw - 32px));
+      max-height: min(430px, calc(100dvh - 32px));
       color: #eaf3fb;
       font: 14px/1.4 Arial, sans-serif;
       transform: translateY(-50%);
@@ -66,7 +66,7 @@
       align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
-      padding: 16px 16px 12px;
+      padding: 10px 12px 8px;
       border-bottom: 1px solid rgba(255, 255, 255, .09);
     }
 
@@ -106,20 +106,21 @@
 
     #${rootId} .fdr-intro {
       margin: 0;
-      padding: 12px 16px 2px;
+      padding: 8px 12px 2px;
       color: #a7b9ca;
       font-size: 12px;
     }
 
     #${rootId} .fdr-form {
       display: grid;
-      gap: 11px;
-      padding: 12px 16px 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 8px 12px 10px;
     }
 
     #${rootId} .fdr-field {
       display: grid;
-      gap: 5px;
+      gap: 3px;
       color: #d9e7f2;
       font-size: 11px;
       font-weight: 700;
@@ -129,8 +130,8 @@
     #${rootId} .fdr-field input {
       display: block;
       width: 100%;
-      height: 36px;
-      padding: 0 10px;
+      height: 32px;
+      padding: 0 8px;
       border: 1px solid rgba(157, 181, 202, .28);
       border-radius: 7px;
       outline: none;
@@ -150,40 +151,49 @@
       box-shadow: 0 0 0 2px rgba(67, 217, 237, .15);
     }
 
-    #${rootId} .fdr-share {
+    #${rootId} .fdr-field-wide,
+    #${rootId} .fdr-share-controls,
+    #${rootId} .fdr-submit {
+      grid-column: 1 / -1;
+    }
+
+    #${rootId} .fdr-share-controls {
       display: flex;
-      align-items: flex-start;
-      gap: 9px;
-      padding: 10px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 32px;
+      padding: 5px 8px;
       border: 1px solid rgba(67, 217, 237, .24);
       border-radius: 8px;
       background: rgba(67, 217, 237, .06);
+    }
+
+    #${rootId} .fdr-share-state {
+      color: #a9bdcc;
+      font-size: 10px;
+      line-height: 1.3;
+    }
+
+    #${rootId} .fdr-share-toggle {
+      flex: 0 0 auto;
+      min-height: 27px;
+      padding: 0 9px;
+      border: 1px solid rgba(157, 181, 202, .32);
+      border-radius: 6px;
+      color: #dce8f2;
+      background: rgba(255, 255, 255, .06);
+      font: 700 10px Arial, sans-serif;
       cursor: pointer;
     }
 
-    #${rootId} .fdr-share input {
-      width: 16px;
-      height: 16px;
-      flex: 0 0 auto;
-      margin: 1px 0 0;
-      accent-color: #43d9ed;
+    #${rootId} .fdr-share-toggle[aria-pressed="true"] {
+      border-color: rgba(255, 154, 154, .48);
+      color: #ffc0c0;
     }
 
-    #${rootId} .fdr-share-copy {
-      display: grid;
-      gap: 3px;
-    }
-
-    #${rootId} .fdr-share-copy strong {
-      color: #eaf3fb;
-      font-size: 12px;
-    }
-
-    #${rootId} .fdr-share-copy small {
-      color: #9db1c3;
-      font-size: 10px;
-      font-weight: 400;
-      line-height: 1.4;
+    #${rootId} .fdr-field input[name="squawk"] {
+      letter-spacing: .12em;
     }
 
     #${rootId} .fdr-route-status,
@@ -195,7 +205,7 @@
     }
 
     #${rootId} .fdr-route-status {
-      padding: 0 16px;
+      padding: 0 12px;
       color: #73dce9;
     }
 
@@ -213,7 +223,7 @@
     }
 
     #${rootId} .fdr-submit {
-      min-height: 38px;
+      min-height: 32px;
       border: 1px solid rgba(67, 217, 237, .56);
       border-radius: 8px;
       color: #e9fcff;
@@ -223,6 +233,7 @@
     }
 
     #${rootId} .fdr-submit:hover,
+    #${rootId} .fdr-share-toggle:hover,
     #${rootId} .fdr-close:hover,
     #${rootId} .fdr-launcher:hover {
       border-color: #43d9ed;
@@ -231,8 +242,8 @@
 
     #${rootId} .fdr-footer {
       display: grid;
-      gap: 6px;
-      padding: 10px 16px 13px;
+      gap: 3px;
+      padding: 7px 12px 9px;
       border-top: 1px solid rgba(255, 255, 255, .08);
     }
 
@@ -257,7 +268,7 @@
       #${rootId} {
         right: 12px;
         width: calc(100vw - 24px);
-        max-height: calc(100dvh - 24px);
+        max-height: min(430px, calc(100dvh - 24px));
       }
     }
   `;
@@ -277,7 +288,7 @@
         </div>
         <button class="fdr-close" type="button" aria-label="Minimize flight details">−</button>
       </header>
-      <p class="fdr-intro">Enter your flight info. Departure and arrival can sync from your GeoFS flight plan.</p>
+      <p class="fdr-intro">Installing opts you into public live sharing. Fill in your flight details; stop sharing any time.</p>
       <p class="fdr-route-status" role="status" aria-live="polite">Checking the GeoFS flight plan…</p>
       <form class="fdr-form">
         <label class="fdr-field" for="${rootId}-departure">
@@ -288,7 +299,7 @@
           Arrival ICAO
           <input id="${rootId}-arrival" name="arrival" type="text" maxlength="4" pattern="[A-Za-z0-9]{4}" autocomplete="off" autocapitalize="characters" placeholder="e.g. EGLL" required>
         </label>
-        <label class="fdr-field" for="${rootId}-callsign">
+        <label class="fdr-field fdr-field-wide" for="${rootId}-callsign">
           Callsign
           <input id="${rootId}-callsign" name="callsign" type="text" maxlength="24" autocomplete="off" placeholder="Your GeoFS callsign" required>
         </label>
@@ -296,18 +307,15 @@
           Squawk code <span>(optional)</span>
           <input id="${rootId}-squawk" name="squawk" type="text" inputmode="numeric" maxlength="4" pattern="[0-7]{4}" autocomplete="off" placeholder="0000–7777">
         </label>
-        <label class="fdr-share">
-          <input name="shareLive" type="checkbox">
-          <span class="fdr-share-copy">
-            <strong>Share live aircraft</strong>
-            <small>When on, your position, callsign, route, and squawk are visible to other Connected Users map visitors.</small>
-          </span>
-        </label>
+        <div class="fdr-share-controls">
+          <span class="fdr-share-state" role="status" aria-live="polite">Sharing starts automatically after details are complete.</span>
+          <button class="fdr-share-toggle" type="button" aria-pressed="true" data-sharing-toggle>Stop sharing</button>
+        </div>
         <button class="fdr-submit" type="submit">Save flight details</button>
       </form>
       <footer class="fdr-footer">
-        <p class="fdr-save-status" role="status" aria-live="polite">Details are saved only in this browser.</p>
-        <p class="fdr-note">Live sharing is off until you enable it. Disable it at any time to remove your map marker.</p>
+        <p class="fdr-save-status" role="status" aria-live="polite">Live sharing starts after required details are complete.</p>
+        <p class="fdr-note">Your live position, callsign, route, and squawk are visible to Connected Users visitors while sharing.</p>
       </footer>
     </section>
   `;
@@ -321,13 +329,13 @@
   const arrivalInput = root.querySelector('[name="arrival"]');
   const callsignInput = root.querySelector('[name="callsign"]');
   const squawkInput = root.querySelector('[name="squawk"]');
-  const shareLiveInput = root.querySelector('[name="shareLive"]');
+  const sharingToggle = root.querySelector("[data-sharing-toggle]");
+  const sharingState = root.querySelector(".fdr-share-state");
   const routeStatus = root.querySelector(".fdr-route-status");
   const saveStatus = root.querySelector(".fdr-save-status");
   let sharingClient = null;
   let sharingUserId = null;
-  let sharingEnabled = false;
-  let sharingAttemptId = 0;
+  let sharingEnabled = true;
   let sharingInterval = null;
   let sharingRequestInFlight = false;
   let pendingShareRemoval = false;
@@ -358,7 +366,7 @@
         sharingEnabled ? "Saved locally. Updating the Connected Users map…" : "Saved only in this browser.",
         sharingEnabled ? "info" : "success"
       );
-      if (sharingEnabled) void publishFlightData();
+      if (sharingEnabled) void startSharing({ automatic: true });
     } catch (error) {
       console.error("FlightRadar360 could not save flight details in Tampermonkey storage.", error);
       setSaveStatus("Could not save details. Check Tampermonkey storage permissions.", "error");
@@ -451,7 +459,7 @@
   }
 
   async function removeSharedAircraft() {
-    if (!sharingClient || !sharingUserId) return;
+    if (!sharingClient || !sharingUserId) await getSharingSession();
     const result = await sharingClient
       .from("connected_aircraft")
       .delete()
@@ -550,9 +558,27 @@
     }
   }
 
+  function persistSharingPreference(enabled) {
+    try {
+      GM_setValue(`${storageKey}-sharing-enabled`, enabled);
+    } catch (error) {
+      console.error("FlightRadar360 could not save the sharing preference.", error);
+      setSaveStatus("Could not save your sharing preference in Tampermonkey.", "error");
+    }
+  }
+
+  function updateSharingControls() {
+    sharingToggle.textContent = sharingEnabled ? "Stop sharing" : "Start sharing";
+    sharingToggle.setAttribute("aria-pressed", String(sharingEnabled));
+    sharingState.textContent = sharingEnabled
+      ? "Live sharing is on when your flight details are complete."
+      : "Live sharing is off. Your marker is removed.";
+  }
+
   async function stopSharing() {
-    sharingAttemptId++;
     sharingEnabled = false;
+    persistSharingPreference(false);
+    updateSharingControls();
     if (sharingInterval !== null) {
       window.clearInterval(sharingInterval);
       sharingInterval = null;
@@ -570,30 +596,35 @@
     }
   }
 
-  async function startSharing() {
-    if (!form.reportValidity()) {
-      shareLiveInput.checked = false;
-      return;
-    }
-    if (!window.confirm(
-      "Share your live GeoFS position, callsign, route, and optional squawk with everyone viewing the FlightRadar360 Connected Users map?"
-    )) {
-      shareLiveInput.checked = false;
-      return;
-    }
-    const attemptId = ++sharingAttemptId;
-    try {
-      await getSharingSession();
-      if (!shareLiveInput.checked || attemptId !== sharingAttemptId) return;
-      sharingEnabled = true;
-      await publishFlightData();
-      if (sharingEnabled && sharingInterval === null) {
-        sharingInterval = window.setInterval(publishFlightData, 5000);
+  function startSharing({ automatic = false } = {}) {
+    if (!form.checkValidity()) {
+      if (!automatic) form.reportValidity();
+      if (automatic) {
+        sharingEnabled = true;
+        updateSharingControls();
+        setSaveStatus("Complete and save your flight details to appear on Connected Users.", "info");
       }
+      return;
+    }
+    sharingEnabled = true;
+    pendingShareRemoval = false;
+    persistSharingPreference(true);
+    updateSharingControls();
+    if (sharingInterval === null) {
+      sharingInterval = window.setInterval(publishFlightData, 5000);
+    }
+    void publishFlightData();
+  }
+
+  async function toggleSharing() {
+    if (sharingEnabled) {
+      await stopSharing();
+      return;
+    }
+    try {
+      await startSharing();
     } catch (error) {
-      console.error("FlightRadar360 could not start live sharing.", error);
-      if (attemptId !== sharingAttemptId) return;
-      shareLiveInput.checked = false;
+      console.error("FlightRadar360 could not update live sharing.", error);
       setSaveStatus(`Live sharing is unavailable: ${error.message || "check the Supabase setup."}`, "error");
     }
   }
@@ -695,10 +726,7 @@
     storeFormData();
   });
 
-  shareLiveInput.addEventListener("change", () => {
-    if (shareLiveInput.checked) void startSharing();
-    else void stopSharing();
-  });
+  sharingToggle.addEventListener("click", () => void toggleSharing());
 
   closeButton.addEventListener("click", () => {
     panel.hidden = true;
@@ -735,7 +763,16 @@
   }, true);
 
   restoreFormData();
+  try {
+    sharingEnabled = GM_getValue(`${storageKey}-sharing-enabled`, true) !== false;
+  } catch (error) {
+    sharingEnabled = true;
+    console.error("FlightRadar360 could not read the sharing preference.", error);
+    setSaveStatus("Sharing is enabled by installation, but its saved preference could not be read.", "error");
+  }
+  updateSharingControls();
   syncAirportsFromFlightPlan();
+  if (sharingEnabled) void startSharing({ automatic: true });
   const flightPlanPoll = window.setInterval(syncAirportsFromFlightPlan, 1000);
   window.addEventListener("pagehide", () => window.clearInterval(flightPlanPoll), { once: true });
 })();

@@ -1154,6 +1154,35 @@
         outline-offset: 2px;
       }
 
+      .connected-share-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 30px;
+        padding: 0 9px;
+        border: 1px solid rgba(67, 217, 237, .62);
+        border-radius: 7px;
+        color: #e9fcff;
+        background: rgba(8, 77, 91, .9);
+        font: 700 .68rem Arial, sans-serif;
+        text-decoration: none;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, .65);
+      }
+
+      .connected-share-link:hover {
+        border-color: #43d9ed;
+        background: rgba(12, 104, 119, .96);
+      }
+
+      .connected-share-link:focus-visible {
+        outline: 3px solid #43d9ed;
+        outline-offset: 2px;
+      }
+
+      .connected-share-link[hidden] {
+        display: none;
+      }
+
       .street-map-toggle,
       .settings-toggle {
         position: absolute;
@@ -2196,7 +2225,7 @@
             <article class="site-card" data-reveal>
               <span class="site-card-icon" aria-hidden="true">↗</span>
               <h3>Connected Users</h3>
-              <p>Opt in with the FlightRadar360 Tampermonkey script to share your own position and flight information.</p>
+              <p>Install the FlightRadar360 Tampermonkey script to share your live position and flight information. Stop sharing any time.</p>
             </article>
             <article class="site-card" data-reveal>
               <span class="site-card-icon" aria-hidden="true">◎</span>
@@ -2219,9 +2248,10 @@
             <h3>Built to be useful, open, and pilot-controlled.</h3>
             <p>
               Explore the public GeoFS multiplayer radar without signing in. The separate Connected
-              Users map is opt-in: the Tampermonkey script only shares your simulator position and
-              the flight details you enter after you enable sharing. You can turn sharing off at
-              any time. FlightRadar360 is not an official GeoFS service.
+              Installing the FlightRadar360 Tampermonkey script opts you into public live sharing.
+              Once your required flight details are complete, it shares your simulator position and
+              the flight details you enter. You can stop sharing from the script at any time.
+              FlightRadar360 is not an official GeoFS service.
             </p>
           </div>
         </section>
@@ -2295,17 +2325,17 @@
           <article class="docs-card" data-reveal>
             <h2>Connected Users does not require multiplayer</h2>
             <p>
-              The Tampermonkey map reads your local GeoFS aircraft position and shares it directly
-              when you opt in. You do not need to join GeoFS multiplayer, but GeoFS must be open,
-              your aircraft must be loaded, and the script must be installed and sharing.
+              The Tampermonkey script reads your local GeoFS aircraft position and shares it after
+              installation once your required flight details are complete. You do not need to join
+              GeoFS multiplayer, but GeoFS must be open and your aircraft must be loaded.
             </p>
           </article>
           <article class="docs-card" data-reveal>
-            <h2>Sharing must be enabled</h2>
+            <h2>Installing starts sharing</h2>
             <p>
-              Connected Users sharing is off by default. Enable it in the FlightRadar360 GeoFS
-              panel and confirm the disclosure. Your position, callsign, route, and optional squawk
-              are visible to visitors of that map while sharing is active.
+              Installing the script opts you into sharing. Once callsign and route are complete,
+              your live position, callsign, route, and optional squawk are visible to Connected
+              Users map visitors. Use Stop sharing in the GeoFS panel to remove your marker.
             </p>
           </article>
           <article class="docs-card" data-reveal>
@@ -2349,6 +2379,22 @@
         </div>
         <button class="atc-toggle" type="button" aria-pressed="false">ATC view</button>
         <button class="globe-view-toggle" type="button" aria-pressed="false" data-globe-view-toggle>3D view</button>
+        <a
+          class="connected-share-link"
+          href="https://www.tampermonkey.net/"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-connected-share-link
+          hidden
+        >Get Tampermonkey</a>
+        <a
+          class="connected-share-link"
+          href="https://flightradar360.github.io/tampermonkey/flightradar360-geofs.user.js"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-connected-share-link
+          hidden
+        >Install GeoFS script</a>
       </div>
       <div class="globe-3d-container" data-globe-3d aria-label="3D globe with live aircraft">
         <p class="globe-3d-status" role="status" aria-live="polite" data-globe-status hidden></p>
@@ -2356,7 +2402,7 @@
       <section class="connected-map-empty" aria-labelledby="connected-map-title" data-connected-map-empty hidden>
         <p class="connected-map-empty-kicker">Tampermonkey Map</p>
         <h2 id="connected-map-title">No connected users yet</h2>
-        <p data-connected-map-message>Aircraft appear here when a GeoFS pilot enables live sharing in the FlightRadar360 Tampermonkey script.</p>
+        <p data-connected-map-message>Install Tampermonkey, then use the map button to install the FlightRadar360 GeoFS script. Installation opts you into public live sharing; you can stop it any time from GeoFS.</p>
       </section>
       <button
         class="heading-mode-toggle"
@@ -2659,6 +2705,7 @@
       const globeStatus = document.querySelector("[data-globe-status]");
       const mapModeSelect = document.querySelector("[data-map-mode-select]");
       const connectedMapEmpty = document.querySelector("[data-connected-map-empty]");
+      const connectedShareLinks = [...document.querySelectorAll("[data-connected-share-link]")];
       const connectedMapTitle = document.querySelector("#connected-map-title");
       const connectedMapMessage = document.querySelector("[data-connected-map-message]");
       const speedFormats = Object.freeze({
@@ -3349,6 +3396,9 @@
         pilotCountContainer.hidden = isConnectedMode || !settings.showPilotCount;
         atcToggle.hidden = isConnectedMode;
         searchContainer.hidden = isConnectedMode || !settings.showSearch;
+        connectedShareLinks.forEach(link => {
+          link.hidden = !isConnectedMode;
+        });
         flightDetailsPanel.hidden = false;
         mapLoading.hidden = isConnectedMode || (initialLoadResolved && !initialLoadFailed);
         mapContainer.setAttribute(
@@ -3730,7 +3780,7 @@
           }
           setConnectedMapStatus(
             "No connected users yet",
-            "Aircraft appear here when a GeoFS pilot enables live sharing in the FlightRadar360 Tampermonkey script."
+            "Aircraft appear here after a GeoFS pilot installs the sharing script and completes the required flight details."
           );
         } catch (error) {
           console.error("Unable to refresh FlightRadar360 connected aircraft.", error);
@@ -3746,6 +3796,7 @@
 
       L.DomEvent.disableClickPropagation(searchContainer);
       L.DomEvent.disableScrollPropagation(searchContainer);
+      connectedShareLinks.forEach(link => L.DomEvent.disableClickPropagation(link));
       L.DomEvent.disableClickPropagation(metarWidget);
       L.DomEvent.disableScrollPropagation(metarWidget);
       L.DomEvent.disableClickPropagation(flightDetailsPanel);
