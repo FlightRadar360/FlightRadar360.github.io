@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FlightRadar360 GeoFS Flight Details
 // @namespace    https://flightradar360.github.io/
-// @version      1.7.0
+// @version      1.8.0
 // @description  Installing opts you into publicly sharing your live GeoFS position and flight details on the FlightRadar360 Connected Users map. You can stop sharing at any time.
 // @homepageURL  https://flightradar360.github.io/
 // @downloadURL  https://flightradar360.github.io/tampermonkey/flightradar360-geofs.user.js
@@ -458,12 +458,66 @@
     return session;
   }
 
+  async function resetSharingSession() {
+    if (!sharingClient) throw new Error("The live sharing client is not initialized.");
+    const signOut = await sharingClient.auth.signOut({ scope: "local" });
+    if (signOut.error) throw signOut.error;
+    sharingUserId = null;
+
+    const anonymousSignIn = await sharingClient.auth.signInAnonymously();
+    if (anonymousSignIn.error) throw anonymousSignIn.error;
+    const session = anonymousSignIn.data.session;
+    if (!session?.user?.id) throw new Error("Supabase did not return a refreshed anonymous session.");
+    sharingUserId = session.user.id;
+    return session;
+  }
+
   async function removeSharedAircraft() {
     if (!sharingClient || !sharingUserId) await getSharingSession();
     const result = await sharingClient
       .from("connected_aircraft")
       .delete()
       .eq("user_id", sharingUserId);
+    if (result.error) throw result.error;
+  }
+
+  function isRowSecurityError(error) {
+    return /row-level security/i.test(error?.message ?? "");
+  }
+
+  async function upsertFlightData(flightData, canRefreshSession = true) {
+    let result = await sharingClient
+      .from("connected_aircraft")
+      .upsert(flightData, { onConflict: "user_id" });
+    if (
+      result.error &&
+      /aircraft_type_id.*(?:does not exist|not found|schema cache)|(?:could not find|unknown).*aircraft_type_id/i.test(
+        result.error.message
+      )
+    ) {
+      console.warn(
+        "Connected aircraft type is not in the Supabase table yet. " +
+        "Run the latest FlightRadar360 setup SQL to enable matching 3D models."
+      );
+      const { aircraft_type_id, ...legacyFlightData } = flightData;
+      result = await sharingClient
+        .from("connected_aircraft")
+        .upsert(legacyFlightData, { onConflict: "user_id" });
+    }
+
+    if (result.error && isRowSecurityError(result.error)) {
+      if (canRefreshSession && sharingEnabled) {
+        console.warn("Connected aircraft update was rejected by row-level security; refreshing the anonymous session once.");
+        const session = await resetSharingSession();
+        if (!sharingEnabled) return;
+        flightData.user_id = session.user.id;
+        await upsertFlightData(flightData, false);
+        return;
+      }
+      throw new Error(
+        "Supabase still rejects the aircraft update. Run the latest supabase/flight-radar360-setup.sql in the Supabase SQL Editor."
+      );
+    }
     if (result.error) throw result.error;
   }
 
@@ -520,25 +574,7 @@
         altitude_m: Number.isFinite(altitude) ? altitude : null,
         updated_at: new Date().toISOString()
       };
-      let result = await sharingClient
-        .from("connected_aircraft")
-        .upsert(flightData, { onConflict: "user_id" });
-      if (
-        result.error &&
-        /aircraft_type_id.*(?:does not exist|not found|schema cache)|(?:could not find|unknown).*aircraft_type_id/i.test(
-          result.error.message
-        )
-      ) {
-        console.warn(
-          "Connected aircraft type is not in the Supabase table yet. " +
-          "Run the latest FlightRadar360 setup SQL to enable matching 3D models."
-        );
-        const { aircraft_type_id, ...legacyFlightData } = flightData;
-        result = await sharingClient
-          .from("connected_aircraft")
-          .upsert(legacyFlightData, { onConflict: "user_id" });
-      }
-      if (result.error) throw result.error;
+      await upsertFlightData(flightData);
       setSaveStatus("Sharing live position and flight details.", "success");
     } catch (error) {
       console.error("FlightRadar360 could not share this GeoFS flight.", error);
