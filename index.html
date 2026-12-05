@@ -2831,6 +2831,8 @@
         if (globeAircraftPaintShader) return globeAircraftPaintShader;
         const Cesium = globalThis.Cesium;
         globeAircraftPaintShader = new Cesium.CustomShader({
+          mode: Cesium.CustomShaderMode.REPLACE_MATERIAL,
+          lightingModel: Cesium.LightingModel.PBR,
           fragmentShaderText: `
             void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
               material.diffuse = vec3(0.86, 0.91, 0.95);
