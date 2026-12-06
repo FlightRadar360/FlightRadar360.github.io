@@ -3336,6 +3336,323 @@
         }
       }
 
+      #map .map-toolbar {
+        display: flex;
+        width: max-content;
+        max-width: calc(100% - 36px);
+        flex-wrap: nowrap;
+        gap: 5px;
+        overflow-x: auto;
+        padding: 5px;
+        border-color: rgba(224, 242, 246, .13);
+        border-radius: 13px;
+        background: rgba(7, 17, 26, .76);
+        box-shadow: 0 8px 26px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .035);
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      #map .map-toolbar::-webkit-scrollbar {
+        display: none;
+      }
+
+      #map .map-home-link,
+      #map .pilot-count,
+      #map .map-toolbar .atc-toggle,
+      #map .map-toolbar .globe-view-toggle,
+      #map .map-toolbar .connected-share-link {
+        min-height: 34px;
+        border-radius: 9px;
+      }
+
+      #map .map-home-link {
+        gap: 0;
+        padding: 0 8px;
+        border-color: transparent;
+        background: transparent;
+      }
+
+      #map .map-home-link svg {
+        width: 17px;
+        height: 17px;
+      }
+
+      #map .map-home-link span {
+        display: none;
+      }
+
+      #map .pilot-count {
+        gap: 6px;
+        padding: 0 9px;
+        border-color: rgba(180, 211, 225, .11);
+        background: rgba(255, 255, 255, .025);
+      }
+
+      #map .map-toolbar .atc-toggle,
+      #map .map-toolbar .globe-view-toggle,
+      #map .map-toolbar .connected-share-link {
+        padding: 0 10px;
+        border-color: transparent;
+        background: transparent;
+        font-size: .63rem;
+      }
+
+      #map .map-toolbar .atc-toggle:hover,
+      #map .map-toolbar .globe-view-toggle:hover,
+      #map .map-toolbar .connected-share-link:hover {
+        transform: none;
+        background: rgba(102, 228, 237, .08);
+      }
+
+      #map .map-search-container {
+        top: max(18px, env(safe-area-inset-top));
+        right: max(18px, env(safe-area-inset-right));
+        width: min(250px, calc(100% - 36px));
+      }
+
+      #map .map-search {
+        height: 42px;
+        padding-left: 38px;
+        border-radius: 12px;
+        background: rgba(7, 17, 26, .76);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .17);
+      }
+
+      #map .street-map-toggle,
+      #map .settings-toggle,
+      #map .reset-view-toggle,
+      #map .heading-mode-toggle {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: rgba(7, 17, 26, .78);
+        box-shadow: 0 7px 20px rgba(0, 0, 0, .18);
+      }
+
+      #map .heading-mode-toggle {
+        top: calc(50% - 69px);
+      }
+
+      #map .street-map-toggle {
+        top: calc(50% - 23px);
+      }
+
+      #map .settings-toggle {
+        top: calc(50% + 23px);
+      }
+
+      #map .reset-view-toggle {
+        top: calc(50% + 69px);
+      }
+
+      #map .street-map-toggle svg,
+      #map .settings-toggle svg,
+      #map .reset-view-toggle svg,
+      #map .heading-mode-toggle svg {
+        width: 19px;
+        height: 19px;
+      }
+
+      #map .flight-details {
+        width: min(340px, 29vw);
+        padding: calc(20px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+        background: rgba(7, 17, 26, .88);
+      }
+
+      #map .flight-details-header {
+        margin-bottom: 16px;
+      }
+
+      #map .flight-status-card {
+        padding: 11px 12px;
+      }
+
+      #map .flight-details-section {
+        margin-top: 17px;
+      }
+
+      #map .flight-details-fields {
+        gap: 10px;
+      }
+
+      #map .metar-widget {
+        bottom: max(18px, env(safe-area-inset-bottom));
+        left: max(18px, env(safe-area-inset-left));
+        width: min(300px, calc(100% - 36px));
+      }
+
+      #map .metar-search-form {
+        min-height: 40px;
+        border-radius: 11px;
+        background: rgba(7, 17, 26, .78);
+        box-shadow: 0 7px 20px rgba(0, 0, 0, .17);
+      }
+
+      #map .metar-search-input {
+        height: 29px;
+      }
+
+      #map .settings-dialog {
+        width: min(470px, calc(100vw - 32px));
+        max-height: min(680px, calc(100dvh - 40px));
+        border-radius: 17px;
+      }
+
+      #map .settings-header {
+        padding-top: 17px;
+        padding-bottom: 12px;
+      }
+
+      #map .settings-panel {
+        gap: 8px;
+        padding-top: 14px;
+      }
+
+      #map .settings-option,
+      #map .settings-select-row {
+        min-height: 44px;
+        padding: 7px 10px;
+      }
+
+      @media (max-width: 900px) {
+        #map .map-search-container {
+          top: max(68px, calc(env(safe-area-inset-top) + 60px));
+          right: auto;
+          left: max(18px, env(safe-area-inset-left));
+          width: min(250px, calc(100% - 36px));
+        }
+
+        #map .flight-details {
+          width: min(360px, 42vw);
+        }
+      }
+
+      @media (max-width: 600px) {
+        #map .map-toolbar {
+          top: max(10px, env(safe-area-inset-top));
+          left: max(10px, env(safe-area-inset-left));
+          max-width: calc(100% - 20px);
+          gap: 3px;
+          padding: 4px;
+          border-radius: 11px;
+        }
+
+        #map .map-home-link,
+        #map .pilot-count,
+        #map .map-toolbar .atc-toggle,
+        #map .map-toolbar .globe-view-toggle,
+        #map .map-toolbar .connected-share-link {
+          min-height: 32px;
+          padding-right: 7px;
+          padding-left: 7px;
+          border-radius: 8px;
+          font-size: .58rem;
+        }
+
+        #map .pilot-count {
+          gap: 5px;
+        }
+
+        #map .pilot-count-caption {
+          display: inline;
+          font-size: .54rem;
+        }
+
+        #map .map-search-container {
+          top: max(58px, calc(env(safe-area-inset-top) + 54px));
+          left: max(10px, env(safe-area-inset-left));
+          width: min(225px, calc(100% - 20px));
+        }
+
+        #map .map-search {
+          height: 38px;
+        }
+
+        #map .street-map-toggle,
+        #map .settings-toggle,
+        #map .reset-view-toggle,
+        #map .heading-mode-toggle {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+        }
+
+        #map .heading-mode-toggle {
+          top: calc(50% - 65px);
+          left: max(12px, env(safe-area-inset-left));
+        }
+
+        #map .street-map-toggle {
+          top: calc(50% - 22px);
+          left: max(12px, env(safe-area-inset-left));
+        }
+
+        #map .settings-toggle {
+          top: calc(50% + 22px);
+          left: max(12px, env(safe-area-inset-left));
+        }
+
+        #map .reset-view-toggle {
+          top: calc(50% + 65px);
+          left: max(12px, env(safe-area-inset-left));
+        }
+
+        #map .flight-details {
+          width: 100%;
+          max-height: min(56dvh, 470px);
+          padding: 17px 17px calc(15px + env(safe-area-inset-bottom));
+          border-radius: 17px 17px 0 0;
+        }
+
+        #map .flight-details-header h2 {
+          font-size: 1.08rem;
+        }
+
+        #map .metar-widget {
+          bottom: max(12px, env(safe-area-inset-bottom));
+          left: max(10px, env(safe-area-inset-left));
+          width: min(175px, calc(100% - 20px));
+        }
+
+        #map .metar-search-form {
+          min-height: 36px;
+          gap: 7px;
+          padding: 4px 7px;
+        }
+
+        #map .metar-search-input {
+          width: 72px;
+          height: 27px;
+        }
+
+        #map .map-loading {
+          bottom: max(12px, env(safe-area-inset-bottom));
+          right: max(10px, env(safe-area-inset-right));
+          max-width: calc(100% - 200px);
+          padding: 8px 10px;
+          font-size: .6rem;
+        }
+
+        #map .settings-dialog {
+          max-height: calc(100dvh - 24px);
+          border-radius: 14px;
+        }
+      }
+
+      @media (max-width: 380px) {
+        #map .pilot-count-caption {
+          display: none;
+        }
+
+        #map .map-toolbar .atc-toggle,
+        #map .map-toolbar .globe-view-toggle,
+        #map .map-toolbar .connected-share-link {
+          padding-right: 6px;
+          padding-left: 6px;
+          font-size: .55rem;
+        }
+      }
+
     </style>
   </head>
   <body>
