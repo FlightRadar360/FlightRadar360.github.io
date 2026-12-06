@@ -3653,6 +3653,538 @@
         }
       }
 
+      .site-nav a[data-admin-nav][hidden] {
+        display: none !important;
+      }
+
+      .leaflet-tooltip.airport-controller-tooltip {
+        padding: 8px 11px;
+        border: 1px solid rgba(98, 242, 141, .35);
+        border-radius: 9px;
+        color: #e4f8e9;
+        background: rgba(7, 18, 22, .94);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
+        font: 600 .68rem/1.6 "Segoe UI", Arial, sans-serif;
+      }
+
+      .leaflet-tooltip.airport-controller-tooltip::before {
+        border-top-color: rgba(98, 242, 141, .35);
+      }
+
+      .photo-page {
+        padding-top: clamp(58px, 8vh, 92px);
+      }
+
+      .photo-page-hero {
+        max-width: 860px;
+        margin-bottom: 36px;
+      }
+
+      .photo-page-hero h1 {
+        font-size: clamp(3.2rem, 7vw, 6rem);
+      }
+
+      .photo-submit-panel,
+      .admin-photo-panel {
+        padding: clamp(20px, 3vw, 30px);
+        border: 1px solid rgba(147, 183, 203, .15);
+        border-radius: 19px;
+        background:
+          radial-gradient(ellipse at 100% 0, rgba(47, 150, 164, .075), transparent 55%),
+          linear-gradient(145deg, rgba(18, 35, 47, .92), rgba(9, 19, 28, .94));
+        box-shadow: inset 0 1px rgba(255, 255, 255, .035), 0 18px 48px rgba(0, 0, 0, .14);
+      }
+
+      .photo-panel-heading,
+      .photo-gallery-heading {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .photo-section-kicker {
+        margin: 0 0 8px;
+        color: #8de5e9;
+        font-size: .59rem;
+        font-weight: 800;
+        letter-spacing: .15em;
+      }
+
+      .photo-panel-heading h2,
+      .photo-gallery-heading h2 {
+        margin: 0;
+        color: #eff7fa;
+        font-size: clamp(1.35rem, 3vw, 1.8rem);
+        letter-spacing: -.045em;
+      }
+
+      .photo-review-badge {
+        flex: 0 0 auto;
+        padding: 7px 10px;
+        border: 1px solid rgba(240, 191, 114, .22);
+        border-radius: 999px;
+        color: #f0d29e;
+        background: rgba(165, 112, 45, .1);
+        font-size: .62rem;
+        font-weight: 700;
+      }
+
+      .photo-submit-note {
+        max-width: 760px;
+        margin: 13px 0 0;
+        color: #9eb1bd;
+        font-size: .8rem;
+        line-height: 1.7;
+      }
+
+      .photo-submit-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+        margin-top: 21px;
+      }
+
+      .photo-submit-form label {
+        display: grid;
+        gap: 7px;
+        color: #dce8ed;
+        font-size: .73rem;
+        font-weight: 700;
+      }
+
+      .photo-submit-form label span {
+        display: inline;
+        color: #8fa4af;
+        font-weight: 500;
+      }
+
+      .photo-submit-form input,
+      .photo-submit-form textarea,
+      .admin-photo-filter select {
+        width: 100%;
+        min-height: 43px;
+        padding: 10px 12px;
+        border: 1px solid rgba(161, 195, 211, .16);
+        border-radius: 10px;
+        outline: none;
+        color: #edf7f8;
+        background: rgba(4, 13, 21, .5);
+        font: 500 .78rem/1.45 "Segoe UI", Arial, sans-serif;
+        transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+      }
+
+      .photo-submit-form input::placeholder,
+      .photo-submit-form textarea::placeholder {
+        color: #778d9a;
+      }
+
+      .photo-submit-form input:focus,
+      .photo-submit-form textarea:focus,
+      .admin-photo-filter select:focus-visible {
+        border-color: rgba(102, 228, 237, .53);
+        box-shadow: 0 0 0 3px rgba(102, 228, 237, .09);
+      }
+
+      .photo-submit-form textarea {
+        min-height: 76px;
+        resize: vertical;
+      }
+
+      .photo-submit-form .photo-form-wide {
+        grid-column: 1 / -1;
+      }
+
+      .photo-file-field input {
+        min-height: 48px;
+        padding: 8px;
+        border-style: dashed;
+        cursor: pointer;
+      }
+
+      .photo-file-field input::file-selector-button {
+        margin-right: 10px;
+        padding: 8px 11px;
+        border: 1px solid rgba(102, 228, 237, .2);
+        border-radius: 8px;
+        color: #b7eef0;
+        background: rgba(67, 197, 207, .1);
+        font: 700 .68rem "Segoe UI", Arial, sans-serif;
+        cursor: pointer;
+      }
+
+      .photo-form-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+      }
+
+      .photo-form-status,
+      .admin-photo-status {
+        min-height: 1.4em;
+        margin: 0;
+        color: #a7bdc8;
+        font-size: .75rem;
+        line-height: 1.55;
+      }
+
+      .photo-form-status[data-state="error"],
+      .admin-photo-status[data-state="error"] {
+        color: #ffaaa4;
+      }
+
+      .photo-form-status[data-state="success"],
+      .admin-photo-status[data-state="success"] {
+        color: #93e8bd;
+      }
+
+      .photo-action-button {
+        display: inline-flex;
+        min-height: 40px;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        padding: 0 15px;
+        border: 1px solid rgba(102, 228, 237, .24);
+        border-radius: 10px;
+        color: #c4f8f6;
+        background: rgba(67, 197, 207, .1);
+        font: 700 .7rem "Segoe UI", Arial, sans-serif;
+        cursor: pointer;
+        transition: transform .16s ease, border-color .16s ease, background .16s ease;
+      }
+
+      .photo-action-button:hover:not(:disabled) {
+        transform: translateY(-1px);
+        border-color: rgba(102, 228, 237, .48);
+        background: rgba(67, 197, 207, .17);
+      }
+
+      .photo-action-primary {
+        color: #06171b;
+        border-color: rgba(159, 245, 242, .55);
+        background: linear-gradient(110deg, #a4f4f1, #5bd6e1);
+      }
+
+      .photo-action-primary:hover:not(:disabled) {
+        color: #041418;
+        background: linear-gradient(110deg, #c0fbf8, #78e7ed);
+      }
+
+      .photo-action-button:disabled {
+        opacity: .58;
+        cursor: wait;
+      }
+
+      .photo-gallery-section {
+        padding: clamp(55px, 7vw, 82px) 0 20px;
+      }
+
+      .photo-gallery-heading {
+        margin-bottom: 20px;
+      }
+
+      .photo-gallery-heading > p {
+        max-width: 420px;
+        margin: 0;
+        color: #91a7b3;
+        font-size: .72rem;
+        line-height: 1.55;
+        text-align: right;
+      }
+
+      .photo-gallery-grid,
+      .admin-photo-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 15px;
+      }
+
+      .aircraft-photo-card,
+      .admin-photo-card {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid rgba(147, 183, 203, .14);
+        border-radius: 15px;
+        background: linear-gradient(145deg, rgba(17, 33, 45, .96), rgba(8, 18, 27, .96));
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .14);
+      }
+
+      .aircraft-photo-frame,
+      .admin-photo-frame {
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 4 / 3;
+        background:
+          radial-gradient(circle at 50% 40%, rgba(52, 124, 140, .15), transparent 55%),
+          #08121b;
+      }
+
+      .aircraft-photo-frame img,
+      .admin-photo-frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+        transition: opacity .2s ease, transform .35s ease;
+      }
+
+      .aircraft-photo-frame img.is-loaded,
+      .admin-photo-frame img.is-loaded {
+        opacity: 1;
+      }
+
+      .aircraft-photo-unavailable::after {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: #9db0bb;
+        font-size: .75rem;
+        content: "Photo unavailable";
+      }
+
+      .aircraft-photo-card:hover .aircraft-photo-frame img {
+        transform: scale(1.025);
+      }
+
+      .aircraft-photo-info,
+      .admin-photo-info {
+        padding: 15px;
+      }
+
+      .aircraft-photo-topline,
+      .admin-photo-topline {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .aircraft-photo-title,
+      .admin-photo-title {
+        margin: 0;
+        color: #eff7fa;
+        font-size: .9rem;
+        font-weight: 750;
+        letter-spacing: -.02em;
+        line-height: 1.35;
+      }
+
+      .aircraft-photo-airline,
+      .admin-photo-airline {
+        flex: 0 0 auto;
+        padding: 4px 7px;
+        border: 1px solid rgba(102, 228, 237, .15);
+        border-radius: 7px;
+        color: #a8e8eb;
+        background: rgba(67, 197, 207, .065);
+        font: 700 .59rem ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      .aircraft-photo-caption {
+        margin: 9px 0 0;
+        color: #9db0bb;
+        font-size: .73rem;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+      }
+
+      .aircraft-photo-submitter,
+      .admin-photo-meta {
+        margin: 10px 0 0;
+        color: #758c99;
+        font-size: .65rem;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+
+      .photo-gallery-empty {
+        grid-column: 1 / -1;
+        padding: 32px 20px;
+        border: 1px dashed rgba(147, 183, 203, .19);
+        border-radius: 14px;
+        color: #9db0bb;
+        font-size: .8rem;
+        line-height: 1.6;
+        text-align: center;
+      }
+
+      .admin-photo-panel {
+        margin-bottom: 70px;
+      }
+
+      .admin-photo-filter {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: #9db0bb;
+        font-size: .69rem;
+        font-weight: 700;
+      }
+
+      .admin-photo-filter select {
+        width: auto;
+        min-height: 38px;
+        padding: 7px 28px 7px 10px;
+        font-size: .7rem;
+      }
+
+      .admin-photo-status {
+        margin: 16px 0 13px;
+      }
+
+      .admin-photo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .admin-photo-card[data-status="approved"] {
+        border-color: rgba(109, 220, 159, .2);
+      }
+
+      .admin-photo-card[data-status="rejected"] {
+        border-color: rgba(238, 131, 123, .19);
+      }
+
+      .admin-photo-review {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 13px;
+      }
+
+      @media (max-width: 760px) {
+        .photo-gallery-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .admin-photo-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .photo-page {
+          padding-top: 52px;
+        }
+
+        .photo-page-hero h1 {
+          font-size: clamp(2.8rem, 13vw, 4.4rem);
+        }
+
+        .photo-submit-form {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+
+        .photo-submit-form .photo-form-wide {
+          grid-column: auto;
+        }
+
+        .photo-form-footer {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .photo-form-footer .photo-action-button {
+          width: 100%;
+        }
+
+        .photo-gallery-heading {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .photo-gallery-heading > p {
+          text-align: left;
+        }
+
+        .photo-gallery-grid {
+          gap: 10px;
+        }
+
+        .aircraft-photo-info {
+          padding: 11px;
+        }
+
+        .aircraft-photo-title {
+          font-size: .78rem;
+        }
+
+        .aircraft-photo-airline {
+          font-size: .54rem;
+        }
+
+        .admin-photo-filter {
+          width: 100%;
+          justify-content: space-between;
+        }
+      }
+
+      #map .globe-view-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 0 11px;
+        border-color: rgba(105, 221, 229, .23);
+        color: #c6f0f1;
+        background: linear-gradient(145deg, rgba(21, 69, 78, .58), rgba(10, 31, 40, .78));
+        font-weight: 750;
+      }
+
+      #map .globe-view-toggle svg {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 auto;
+      }
+
+      #map .globe-view-toggle[aria-pressed="true"] {
+        border-color: rgba(105, 221, 229, .38);
+        color: #d4ffff;
+        background: rgba(34, 128, 139, .2);
+      }
+
+      #map .globe-view-toggle:disabled {
+        opacity: .82;
+        cursor: progress;
+      }
+
+      #map .globe-3d-status:not([hidden]) {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 10px 14px;
+        border-color: rgba(129, 218, 227, .19);
+        border-radius: 11px;
+        color: #d2e8eb;
+        background: rgba(7, 17, 26, .78);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, .16);
+        font-size: .69rem;
+      }
+
+      #map .globe-3d-status:not([hidden])::before {
+        width: 6px;
+        height: 6px;
+        flex: 0 0 auto;
+        border-radius: 50%;
+        background: #75e2df;
+        box-shadow: 0 0 10px rgba(117, 226, 223, .65);
+        content: "";
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .aircraft-photo-frame img {
+          transition: none;
+        }
+
+        .aircraft-photo-card:hover .aircraft-photo-frame img {
+          transform: none;
+        }
+      }
+
     </style>
   </head>
   <body>
@@ -3668,6 +4200,8 @@
       </a>
       <nav class="site-nav" aria-label="Main navigation">
         <a class="site-nav-radar" href="#radar" data-nav-page="radar">Open Radar</a>
+        <a href="#photos" data-nav-page="photos">Photos</a>
+        <a href="#admin" data-nav-page="admin" data-admin-nav hidden>Review photos</a>
         <a href="#docs" data-nav-page="docs">Docs</a>
         <a href="#about" data-nav-page="about">About us</a>
         <div class="account-control">
@@ -3885,6 +4419,95 @@
       </main>
     </div>
 
+    <div id="photos" class="site-page" data-site-page="photos" hidden>
+      <main class="site-main photo-page">
+        <header class="docs-hero photo-page-hero">
+          <p class="site-section-kicker">FlightRadar360 community</p>
+          <h1>Aircraft, captured.</h1>
+          <p>Share your favorite aircraft photos with the community. Every submission is reviewed before it appears in the public gallery.</p>
+        </header>
+        <section class="photo-submit-panel" aria-labelledby="photo-submit-title">
+          <div class="photo-panel-heading">
+            <div>
+              <p class="photo-section-kicker">ADD TO THE GALLERY</p>
+              <h2 id="photo-submit-title">Submit an aircraft photo</h2>
+            </div>
+            <span class="photo-review-badge">Admin reviewed</span>
+          </div>
+          <p class="photo-submit-note">JPEG, PNG, or WebP · up to 8 MB. Photos stay private until approved. Sign in with Discord if you want your name shown as the submitter.</p>
+          <form class="photo-submit-form" data-photo-submit-form>
+            <label>
+              Airline IATA code
+              <input name="airline_iata" type="text" maxlength="3" pattern="[A-Za-z0-9]{2,3}" placeholder="e.g. NZ" autocomplete="off" required />
+            </label>
+            <label>
+              Airline ICAO code
+              <input name="airline_icao" type="text" maxlength="3" pattern="[A-Za-z0-9]{3}" placeholder="e.g. ANZ" autocomplete="off" required />
+            </label>
+            <label class="photo-form-wide">
+              Aircraft
+              <input name="aircraft" type="text" maxlength="100" placeholder="e.g. Boeing 787-9" required />
+            </label>
+            <label class="photo-form-wide">
+              Caption <span>(optional)</span>
+              <textarea name="caption" rows="2" maxlength="500" placeholder="Where was the photo taken?"></textarea>
+            </label>
+            <label class="photo-form-wide photo-file-field">
+              Aircraft photo
+              <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
+            </label>
+            <div class="photo-form-footer photo-form-wide">
+              <p class="photo-form-status" role="status" aria-live="polite" data-photo-submit-status></p>
+              <button class="photo-action-button photo-action-primary" type="submit" data-photo-submit-button>Send for review</button>
+            </div>
+          </form>
+        </section>
+        <section class="photo-gallery-section" aria-labelledby="photo-gallery-title">
+          <div class="photo-gallery-heading">
+            <div>
+              <p class="photo-section-kicker">THE COMMUNITY FLEET</p>
+              <h2 id="photo-gallery-title">Approved photos</h2>
+            </div>
+            <p role="status" aria-live="polite" data-photo-gallery-status>Loading the gallery…</p>
+          </div>
+          <div class="photo-gallery-grid" data-photo-gallery></div>
+        </section>
+        <footer class="site-footer">
+          <span>Only approved photos are public. Submissions are not used to identify or track real aircraft.</span>
+          <a href="#radar">Back to radar</a>
+        </footer>
+      </main>
+    </div>
+
+    <div id="admin" class="site-page" data-site-page="admin" hidden>
+      <main class="site-main photo-page admin-photo-page">
+        <header class="docs-hero photo-page-hero">
+          <p class="site-section-kicker">PRIVATE MODERATION</p>
+          <h1>Photo review.</h1>
+          <p>This review page is available only to its authorized Discord account. Approval is required before a submission enters the public gallery.</p>
+        </header>
+        <section class="admin-photo-panel" aria-labelledby="admin-photo-title">
+          <div class="photo-gallery-heading">
+            <div>
+              <p class="photo-section-kicker">FLIGHTRADAR360 ADMIN</p>
+              <h2 id="admin-photo-title">Submissions</h2>
+            </div>
+            <label class="admin-photo-filter">
+              Show
+              <select data-admin-photo-filter aria-label="Filter photo submissions by review status">
+                <option value="pending">Awaiting review</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="all">All submissions</option>
+              </select>
+            </label>
+          </div>
+          <p class="admin-photo-status" role="status" aria-live="polite" data-admin-photo-status>Verifying administrator access…</p>
+          <div class="admin-photo-grid" data-admin-photo-grid></div>
+        </section>
+      </main>
+    </div>
+
     <main id="map" class="is-loading" aria-label="Interactive map with live GeoFS multiplayer aircraft" hidden>
       <div class="map-toolbar" aria-label="Map controls">
         <a class="map-home-link" href="#home" aria-label="Back to FlightRadar360 home" title="Back to home">
@@ -3902,7 +4525,13 @@
           <span class="pilot-count-caption">pilots online</span>
         </div>
         <button class="atc-toggle" type="button" aria-pressed="false">ATC view</button>
-        <button class="globe-view-toggle" type="button" aria-pressed="false" data-globe-view-toggle>3D view</button>
+        <button class="globe-view-toggle" type="button" aria-label="Switch to 3D globe" aria-pressed="false" data-globe-view-toggle>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
+            <path d="M3.5 12h17M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" stroke="currentColor" stroke-width="1.2" />
+          </svg>
+          <span data-globe-view-label>3D Globe</span>
+        </button>
         <a
           class="connected-share-link"
           href="https://www.tampermonkey.net/"
@@ -4230,6 +4859,7 @@
       const mapToolbar = document.querySelector(".map-toolbar");
       const streetMapToggle = document.querySelector("[data-street-map-toggle]");
       const globeViewToggle = document.querySelector("[data-globe-view-toggle]");
+      const globeViewLabel = globeViewToggle.querySelector("[data-globe-view-label]");
       const globeContainer = document.querySelector("[data-globe-3d]");
       const globeStatus = document.querySelector("[data-globe-status]");
       const mapModeSelect = document.querySelector("[data-map-mode-select]");
@@ -4237,6 +4867,19 @@
       const connectedShareLinks = [...document.querySelectorAll("[data-connected-share-link]")];
       const connectedMapTitle = document.querySelector("#connected-map-title");
       const connectedMapMessage = document.querySelector("[data-connected-map-message]");
+      const photoAdminNav = document.querySelector("[data-admin-nav]");
+      const photoSubmitForm = document.querySelector("[data-photo-submit-form]");
+      const photoSubmitStatus = document.querySelector("[data-photo-submit-status]");
+      const photoSubmitButton = document.querySelector("[data-photo-submit-button]");
+      const photoGallery = document.querySelector("[data-photo-gallery]");
+      const photoGalleryStatus = document.querySelector("[data-photo-gallery-status]");
+      const adminPhotoGrid = document.querySelector("[data-admin-photo-grid]");
+      const adminPhotoStatus = document.querySelector("[data-admin-photo-status]");
+      const adminPhotoFilter = document.querySelector("[data-admin-photo-filter]");
+      let photoAdminAccess = false;
+      let photoAdminAccessError = "";
+      let photoGalleryRequest = null;
+      let adminPhotoRequest = null;
       const speedFormats = Object.freeze({
         kts: { factor: 1, unit: "kts" },
         kmh: { factor: 1.852, unit: "km/h" },
@@ -4326,6 +4969,10 @@
       const connectedAircraftLayer = L.layerGroup();
       const connectedAircraftMarkers = new Map();
       const connectedAircraftData = new Map();
+      const airportControlLayer = L.layerGroup().addTo(map);
+      const airportControlMarkers = new Map();
+      const airportControllerDetails = new Map();
+      const globeAirportControlEntities = new Map();
       let connectedMapError = false;
       let connectedMapClient = null;
       let connectedMapRefreshInFlight = false;
@@ -4491,6 +5138,16 @@
           globeClickHandler.setInputAction(event => {
             const picked = viewer.scene.pick(event.position);
             const entity = picked?.id;
+            if (typeof entity?.id === "string" && entity.id.startsWith("airport-control:")) {
+              const icao = entity.id.slice("airport-control:".length);
+              const airport = airportControllerDetails.get(icao);
+              if (!airport) return;
+              const positions = [...airport.positions]
+                .map(([position, username]) => `${position}: ${username}`)
+                .join(" · ");
+              setGlobeStatus(`${icao} · ${airport.name} · ${positions}`);
+              return;
+            }
             const metadata = entity?.properties;
             if (!metadata) return;
             const source = metadata.source?.getValue(viewer.clock.currentTime);
@@ -4733,6 +5390,149 @@
         globeViewer.scene.requestRender();
       }
 
+      function createAirportControllerTooltip(airport) {
+        const content = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = `${airport.icao} · ${airport.name}`;
+        content.append(title);
+        for (const position of ["CTR", "TWR", "GND"]) {
+          const username = airport.positions.get(position);
+          if (!username) continue;
+          const line = document.createElement("div");
+          line.textContent = `${position} controlled by ${username}`;
+          content.append(line);
+        }
+        return content;
+      }
+
+      function syncGlobeAirportControllers() {
+        if (!globeViewer || !is3dView) return;
+        const Cesium = globalThis.Cesium;
+        const visibleAirportIds = new Set(airportControllerDetails.keys());
+        for (const airport of airportControllerDetails.values()) {
+          const id = `airport-control:${airport.icao}`;
+          let entity = globeAirportControlEntities.get(airport.icao);
+          if (!entity) {
+            entity = globeViewer.entities.add({
+              id,
+              name: `${airport.icao} · ${airport.name}`,
+              position: Cesium.Cartesian3.fromDegrees(airport.longitude, airport.latitude),
+              ellipse: {
+                semiMajorAxis: 8000,
+                semiMinorAxis: 8000,
+                height: 0,
+                material: Cesium.Color.TRANSPARENT,
+                outline: true,
+                outlineColor: Cesium.Color.fromCssColorString("#62f28d"),
+                outlineWidth: 2
+              }
+            });
+            globeAirportControlEntities.set(airport.icao, entity);
+          } else {
+            entity.name = `${airport.icao} · ${airport.name}`;
+            entity.position = Cesium.Cartesian3.fromDegrees(airport.longitude, airport.latitude);
+          }
+        }
+        for (const [icao, entity] of globeAirportControlEntities) {
+          if (visibleAirportIds.has(icao)) continue;
+          globeViewer.entities.remove(entity);
+          globeAirportControlEntities.delete(icao);
+        }
+        globeViewer.scene.requestRender();
+      }
+
+      let airportControllerRefreshInFlight = false;
+      let airportControllerRefreshErrorLogged = false;
+      async function refreshAirportControllers() {
+        if (
+          !discordAuthUrl ||
+          !document.body.classList.contains("radar-active") ||
+          airportControllerRefreshInFlight
+        ) return;
+        airportControllerRefreshInFlight = true;
+        try {
+          const response = await fetch(`${discordAuthUrl}/api/airports/online`);
+          if (!response.ok) throw new Error(`Airport controller request failed: HTTP ${response.status}`);
+          const payload = await response.json();
+          if (!Array.isArray(payload.controllers)) {
+            throw new Error("Airport controller response did not contain a positions list.");
+          }
+          airportControllerRefreshErrorLogged = false;
+
+          const nextAirports = new Map();
+          for (const controller of payload.controllers) {
+            if (
+              typeof controller.icao !== "string" ||
+              !/^[A-Z0-9]{4}$/.test(controller.icao) ||
+              !["CTR", "TWR", "GND"].includes(controller.position) ||
+              typeof controller.airport_name !== "string" ||
+              typeof controller.discord_username !== "string" ||
+              !Number.isFinite(controller.latitude) ||
+              !Number.isFinite(controller.longitude) ||
+              controller.latitude < -90 ||
+              controller.latitude > 90 ||
+              controller.longitude < -180 ||
+              controller.longitude > 180
+            ) continue;
+
+            let airport = nextAirports.get(controller.icao);
+            if (!airport) {
+              airport = {
+                icao: controller.icao,
+                name: controller.airport_name,
+                latitude: controller.latitude,
+                longitude: controller.longitude,
+                positions: new Map()
+              };
+              nextAirports.set(controller.icao, airport);
+            }
+            airport.positions.set(controller.position, controller.discord_username);
+          }
+
+          for (const [icao, marker] of airportControlMarkers) {
+            if (nextAirports.has(icao)) continue;
+            airportControlLayer.removeLayer(marker);
+            airportControlMarkers.delete(icao);
+          }
+          for (const airport of nextAirports.values()) {
+            let marker = airportControlMarkers.get(airport.icao);
+            if (!marker) {
+              marker = L.circle([airport.latitude, airport.longitude], {
+                radius: 8000,
+                color: "#62f28d",
+                opacity: .96,
+                fill: false,
+                weight: 2,
+                bubblingMouseEvents: false
+              }).addTo(airportControlLayer);
+              airportControlMarkers.set(airport.icao, marker);
+            } else {
+              marker.setLatLng([airport.latitude, airport.longitude]);
+            }
+            marker.unbindTooltip();
+            marker.bindTooltip(createAirportControllerTooltip(airport), {
+              className: "airport-controller-tooltip",
+              direction: "top",
+              opacity: .97,
+              sticky: true
+            });
+          }
+
+          airportControllerDetails.clear();
+          for (const [icao, airport] of nextAirports) {
+            airportControllerDetails.set(icao, airport);
+          }
+          syncGlobeAirportControllers();
+        } catch (error) {
+          if (!airportControllerRefreshErrorLogged) {
+            console.error("Unable to refresh airport controller positions.", error);
+            airportControllerRefreshErrorLogged = true;
+          }
+        } finally {
+          airportControllerRefreshInFlight = false;
+        }
+      }
+
       function focusGlobeAircraft(id, source) {
         if (!is3dView || !globeViewer) return;
         const aircraft = source === "geofs"
@@ -4751,7 +5551,7 @@
             Cesium.Math.toRadians(-38),
             Math.max((aircraft.altitudeMeters || 0) + 18_000, 28_000)
           ),
-          duration: 1,
+          duration: .55,
           complete: () => {
             if (
               !is3dView ||
@@ -4767,17 +5567,21 @@
       async function set3dView(enabled) {
         if (enabled === is3dView) return;
         if (enabled) {
-          setGlobeStatus("Loading 3D globe and satellite imagery…");
+          globeViewToggle.dataset.loading = "true";
+          globeViewLabel.textContent = "Loading…";
+          globeViewToggle.setAttribute("aria-label", "Loading 3D globe");
+          setGlobeStatus("Preparing the 3D globe and satellite imagery…");
           globeViewToggle.disabled = true;
           try {
             await initializeGlobe();
             is3dView = true;
             mapElement.classList.add("globe-3d-view");
-            globeViewToggle.textContent = "2D map";
+            globeViewLabel.textContent = "2D Map";
             globeViewToggle.setAttribute("aria-label", "Switch to 2D map");
             globeViewToggle.setAttribute("aria-pressed", "true");
             globeViewer.resize();
             syncGlobeAircraft();
+            syncGlobeAirportControllers();
             if (globeTrackedAircraftId === null) {
               globeViewer.camera.flyTo({
                 destination: globalThis.Cesium.Cartesian3.fromDegrees(0, 15, 20_000_000),
@@ -4786,7 +5590,7 @@
                   pitch: globalThis.Cesium.Math.toRadians(-90),
                   roll: 0
                 },
-                duration: 1
+                duration: .55
               });
             }
             const hasAircraft = globeAircraftEntities.size > 0;
@@ -4798,19 +5602,20 @@
             console.error("Unable to open the FlightRadar360 3D globe.", error);
             is3dView = false;
             mapElement.classList.remove("globe-3d-view");
-            globeViewToggle.textContent = "3D view";
+            globeViewLabel.textContent = "3D Globe";
             globeViewToggle.setAttribute("aria-label", "Switch to 3D globe");
             globeViewToggle.setAttribute("aria-pressed", "false");
             setGlobeStatus(`3D view unavailable: ${error.message}`);
           } finally {
             globeViewToggle.disabled = false;
+            delete globeViewToggle.dataset.loading;
           }
           return;
         }
 
         is3dView = false;
         mapElement.classList.remove("globe-3d-view");
-        globeViewToggle.textContent = "3D view";
+        globeViewLabel.textContent = "3D Globe";
         globeViewToggle.setAttribute("aria-label", "Switch to 3D globe");
         globeViewToggle.setAttribute("aria-pressed", "false");
         if (globeViewer) globeViewer.trackedEntity = undefined;
@@ -5155,6 +5960,244 @@
           accountStatusTimer = null;
         }, 7000);
       }
+
+      const photoObjectUrls = new WeakMap();
+      const photoAdminDiscordId = "1388554248144293919";
+
+      async function photoApi(path, options = {}) {
+        if (!discordAuthUrl) {
+          throw new Error("The photo service is not configured yet.");
+        }
+        const response = await fetch(`${discordAuthUrl}${path}`, {
+          credentials: "include",
+          ...options
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const error = new Error(payload.error || "The photo service could not complete that request.");
+          error.status = response.status;
+          throw error;
+        }
+        return payload;
+      }
+
+      function clearPhotoCards(container) {
+        for (const url of photoObjectUrls.get(container) || []) URL.revokeObjectURL(url);
+        photoObjectUrls.set(container, new Set());
+        container.replaceChildren();
+      }
+
+      function createPhotoCard(photo, isAdmin, container) {
+        const card = document.createElement("article");
+        card.className = isAdmin ? "admin-photo-card" : "aircraft-photo-card";
+        if (isAdmin) card.dataset.status = photo.status;
+
+        const frame = document.createElement("div");
+        frame.className = isAdmin ? "admin-photo-frame" : "aircraft-photo-frame";
+        const image = document.createElement("img");
+        image.alt = `${photo.airline_icao} ${photo.aircraft}${photo.caption ? ` — ${photo.caption}` : ""}`;
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.addEventListener("load", () => image.classList.add("is-loaded"));
+        frame.append(image);
+        card.append(frame);
+
+        const details = document.createElement("div");
+        details.className = isAdmin ? "admin-photo-info" : "aircraft-photo-info";
+        const airline = document.createElement("p");
+        airline.className = isAdmin ? "admin-photo-airline" : "aircraft-photo-airline";
+        airline.textContent = `${photo.airline_iata} · ${photo.airline_icao}`;
+        const aircraft = document.createElement("h3");
+        aircraft.className = isAdmin ? "admin-photo-title" : "aircraft-photo-title";
+        aircraft.textContent = photo.aircraft;
+        const topline = document.createElement("div");
+        topline.className = isAdmin ? "admin-photo-topline" : "aircraft-photo-topline";
+        topline.append(aircraft, airline);
+        details.append(topline);
+        if (photo.caption) {
+          const caption = document.createElement("p");
+          caption.className = "aircraft-photo-caption";
+          caption.textContent = photo.caption;
+          details.append(caption);
+        }
+
+        const submitted = document.createElement("p");
+        submitted.className = "aircraft-photo-submitter";
+        submitted.textContent = isAdmin
+          ? `Submitted by ${photo.submitter_name || "Anonymous"} · ${new Date(photo.submitted_at).toLocaleString()}`
+          : photo.submitter_name
+            ? `Shared by ${photo.submitter_name}`
+            : "Shared by the community";
+        details.append(submitted);
+
+        if (isAdmin) {
+          const status = document.createElement("p");
+          status.className = "admin-photo-meta";
+          status.textContent = `Status: ${photo.status}`;
+          details.append(status);
+          if (photo.status === "pending") {
+            const actions = document.createElement("div");
+            actions.className = "admin-photo-review";
+            for (const [value, label] of [["approved", "Approve"], ["rejected", "Reject"]]) {
+              const button = document.createElement("button");
+              button.className = value === "approved"
+                ? "photo-action-button photo-action-primary"
+                : "photo-action-button photo-action-secondary";
+              button.type = "button";
+              button.textContent = label;
+              button.addEventListener("click", () => void reviewPhoto(photo.id, value, button));
+              actions.append(button);
+            }
+            details.append(actions);
+          }
+        }
+        card.append(details);
+
+        void fetch(photo.image_url, { credentials: "include" })
+          .then(response => {
+            if (!response.ok) throw new Error("Could not load this image.");
+            return response.blob();
+          })
+          .then(blob => {
+            if (!image.isConnected) return;
+            const objectUrl = URL.createObjectURL(blob);
+            photoObjectUrls.get(container)?.add(objectUrl);
+            image.src = objectUrl;
+          })
+          .catch(error => {
+            console.error("Could not load an aircraft photo.", error);
+            image.alt = "Aircraft photo unavailable";
+            frame.classList.add("aircraft-photo-unavailable");
+          });
+        return card;
+      }
+
+      async function loadPhotoGallery() {
+        if (photoGalleryRequest) return photoGalleryRequest;
+        photoGalleryRequest = (async () => {
+          photoGalleryStatus.textContent = "Loading approved photos…";
+          clearPhotoCards(photoGallery);
+          try {
+            const { photos } = await photoApi("/api/photos");
+            for (const photo of photos) photoGallery.append(createPhotoCard(photo, false, photoGallery));
+            photoGalleryStatus.textContent = photos.length
+              ? `${photos.length} approved ${photos.length === 1 ? "photo" : "photos"}`
+              : "No photos have been approved yet. Be the first to submit one.";
+          } catch (error) {
+            console.error("Could not load the aircraft photo gallery.", error);
+            photoGalleryStatus.textContent = error.message;
+          }
+        })().finally(() => {
+          photoGalleryRequest = null;
+        });
+        return photoGalleryRequest;
+      }
+
+      async function refreshPhotoAdminAccess() {
+        try {
+          const { user } = await photoApi("/api/admin/access");
+          photoAdminAccess = user?.id === photoAdminDiscordId;
+          photoAdminAccessError = photoAdminAccess
+            ? ""
+            : "This page is only available to its designated admin.";
+        } catch (error) {
+          photoAdminAccess = false;
+          photoAdminAccessError = error.message;
+          if (error.status !== 401 && error.status !== 403) {
+            console.error("Could not verify access to the photo review page.", error);
+          }
+        }
+        photoAdminNav.hidden = !photoAdminAccess;
+        return photoAdminAccess;
+      }
+
+      async function loadAdminPhotos() {
+        if (adminPhotoRequest) return adminPhotoRequest;
+        adminPhotoRequest = (async () => {
+          delete adminPhotoStatus.dataset.state;
+          adminPhotoStatus.textContent = "Verifying administrator access…";
+          clearPhotoCards(adminPhotoGrid);
+          try {
+            if (!await refreshPhotoAdminAccess()) {
+              adminPhotoStatus.textContent = photoAdminAccessError ||
+                "This review page is available only to its authorized Discord account. Sign in with that account to continue.";
+              return;
+            }
+            const status = adminPhotoFilter.value;
+            const { photos } = await photoApi(`/api/admin/photos?status=${encodeURIComponent(status)}`);
+            for (const photo of photos) adminPhotoGrid.append(createPhotoCard(photo, true, adminPhotoGrid));
+            adminPhotoStatus.textContent = photos.length
+              ? `${photos.length} ${photos.length === 1 ? "submission" : "submissions"}`
+              : `No ${status === "all" ? "" : `${status} `}submissions.`;
+          } catch (error) {
+            console.error("Could not load the photo moderation queue.", error);
+            adminPhotoStatus.textContent = error.message;
+          }
+        })().finally(() => {
+          adminPhotoRequest = null;
+        });
+        return adminPhotoRequest;
+      }
+
+      async function reviewPhoto(photoId, status, button) {
+        button.disabled = true;
+        delete adminPhotoStatus.dataset.state;
+        adminPhotoStatus.textContent = status === "approved" ? "Approving photo…" : "Rejecting photo…";
+        try {
+          await photoApi(`/api/admin/photos/${encodeURIComponent(photoId)}/review`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status })
+          });
+          await loadAdminPhotos();
+        } catch (error) {
+          console.error("Could not save the photo review.", error);
+          adminPhotoStatus.dataset.state = "error";
+          adminPhotoStatus.textContent = error.message;
+          button.disabled = false;
+        }
+      }
+
+      photoSubmitForm.querySelectorAll('input[name="airline_iata"], input[name="airline_icao"]').forEach(input => {
+        input.addEventListener("input", () => {
+          input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+        });
+      });
+
+      photoSubmitForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!photoSubmitForm.reportValidity()) return;
+        const formData = new FormData(photoSubmitForm);
+        const photo = formData.get("photo");
+        if (!(photo instanceof File) || !photo.size) {
+          photoSubmitStatus.dataset.state = "error";
+          photoSubmitStatus.textContent = "Choose an image to submit.";
+          return;
+        }
+        if (photo.size > 8 * 1024 * 1024) {
+          photoSubmitStatus.dataset.state = "error";
+          photoSubmitStatus.textContent = "Choose an image smaller than 8 MB.";
+          return;
+        }
+        photoSubmitButton.disabled = true;
+        delete photoSubmitStatus.dataset.state;
+        photoSubmitStatus.textContent = "Uploading your photo for review…";
+        try {
+          await photoApi("/api/photos", { method: "POST", body: formData });
+          photoSubmitForm.reset();
+          photoSubmitStatus.dataset.state = "success";
+          photoSubmitStatus.textContent = "Photo submitted. It will appear in the gallery if approved.";
+        } catch (error) {
+          console.error("Could not submit an aircraft photo.", error);
+          photoSubmitStatus.dataset.state = "error";
+          photoSubmitStatus.textContent = error.message;
+        } finally {
+          photoSubmitButton.disabled = false;
+        }
+      });
+
+      adminPhotoFilter.addEventListener("change", () => void loadAdminPhotos());
+      void refreshPhotoAdminAccess();
 
       function setConnectedMapStatus(title, message, isError = false) {
         connectedMapError = isError;
@@ -6651,6 +7694,7 @@
       let aircraftRefreshTimeout = null;
       let aircraftTypeNamesRequested = false;
       let connectedMapPollInterval = null;
+      let airportControllerPollInterval = null;
 
       async function refreshAircraft() {
         if (!document.body.classList.contains("radar-active") || aircraftRefreshInFlight) return;
@@ -6693,6 +7737,12 @@
       }
 
       function startRadarFeeds() {
+        void refreshAirportControllers();
+        if (airportControllerPollInterval === null) {
+          airportControllerPollInterval = window.setInterval(() => {
+            void refreshAirportControllers();
+          }, 10000);
+        }
         if (!aircraftTypeNamesRequested) {
           aircraftTypeNamesRequested = true;
           loadAircraftTypeNames().catch(error => {
@@ -6713,8 +7763,8 @@
       function updateSiteRoute() {
         const fragment = window.location.hash.slice(1);
         const normalizedFragment = fragment.toLowerCase();
-        const requestedPage = normalizedFragment === "docs"
-          ? "docs"
+        const requestedPage = ["docs", "photos", "admin"].includes(normalizedFragment)
+          ? normalizedFragment
           : normalizedFragment === "radar" ||
             (normalizedFragment && !["home", "about"].includes(normalizedFragment))
             ? "radar"
@@ -6726,25 +7776,30 @@
         }
 
         document.body.classList.toggle("radar-active", requestedPage === "radar");
-        document.title = requestedPage === "docs"
-          ? "Docs | FlightRadar360"
-            : requestedPage === "radar"
-              ? "Live Radar | FlightRadar360"
-              : "FlightRadar360 | GeoFS Live Radar";
+        const pageTitles = {
+          docs: "Docs | FlightRadar360",
+          photos: "Aircraft Photos | FlightRadar360",
+          admin: "Photo Review | FlightRadar360",
+          radar: "Live Radar | FlightRadar360",
+          home: "FlightRadar360 | GeoFS Live Radar"
+        };
+        document.title = pageTitles[requestedPage];
         siteHeader.hidden = requestedPage === "radar";
         for (const [pageName, page] of sitePages) {
           page.hidden = pageName !== requestedPage;
         }
         mapElement.hidden = requestedPage !== "radar";
         for (const link of siteNavLinks) {
-          const current = requestedPage === "docs"
-            ? link.dataset.navPage === "docs"
-            : requestedPage === "home" &&
+          const current = link.dataset.navPage === requestedPage ||
+            (requestedPage === "home" &&
               normalizedFragment === "about" &&
-              link.dataset.navPage === "about";
+              link.dataset.navPage === "about");
           if (current) link.setAttribute("aria-current", "page");
           else link.removeAttribute("aria-current");
         }
+
+        if (requestedPage === "photos") void loadPhotoGallery();
+        if (requestedPage === "admin") void loadAdminPhotos();
 
         if (requestedPage === "radar") {
           window.requestAnimationFrame(() => {
@@ -6756,6 +7811,11 @@
             if (enteringRadar) resetMapView(false);
             syncMapModeControls();
             startRadarFeeds();
+            if (enteringRadar && !globalThis.Cesium) {
+              void loadCesium().catch(error => {
+                console.warn("The 3D globe could not be prepared in the background.", error);
+              });
+            }
           });
         } else {
           if (globeViewer) globeViewer.useDefaultRenderLoop = false;
@@ -6770,6 +7830,10 @@
           } else if (normalizedFragment === "docs") {
             window.requestAnimationFrame(() => {
               document.querySelector("#docs").scrollIntoView({ block: "start" });
+            });
+          } else if (normalizedFragment === "photos" || normalizedFragment === "admin") {
+            window.requestAnimationFrame(() => {
+              document.querySelector(`#${normalizedFragment}`).scrollIntoView({ block: "start" });
             });
           } else if (!fragment || normalizedFragment === "home") {
             window.scrollTo({ top: 0, behavior: "smooth" });
