@@ -4175,6 +4175,110 @@
         content: "";
       }
 
+      #map .map-mode-controls {
+        position: absolute;
+        z-index: 1001;
+        top: calc(50% - 134px);
+        left: max(12px, env(safe-area-inset-left));
+        display: grid;
+        gap: 8px;
+      }
+
+      #map .map-mode-controls button {
+        position: relative;
+        display: grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        padding: 0;
+        overflow: hidden;
+        border: 1px solid rgba(204, 230, 238, .2);
+        border-radius: 11px;
+        background: rgba(7, 17, 26, .9);
+        box-shadow: 0 7px 20px rgba(0, 0, 0, .24);
+        cursor: pointer;
+        backdrop-filter: blur(16px);
+      }
+
+      #map .map-mode-controls button::before {
+        position: absolute;
+        inset: 0;
+        background-image: url("./assets/globe-atc-icons.png");
+        background-repeat: no-repeat;
+        background-size: 200% 100%;
+        content: "";
+      }
+
+      #map .map-mode-controls .globe-view-toggle::before {
+        background-position: left center;
+      }
+
+      #map .map-mode-controls .atc-toggle::before {
+        background-position: right center;
+      }
+
+      #map .map-mode-controls button:hover,
+      #map .map-mode-controls button:focus-visible,
+      #map .map-mode-controls button[aria-pressed="true"] {
+        border-color: rgba(102, 228, 237, .65);
+        box-shadow: 0 0 0 3px rgba(102, 228, 237, .12), 0 7px 20px rgba(0, 0, 0, .24);
+        outline: none;
+      }
+
+      #map.atc-view .map-mode-controls .atc-toggle {
+        border-color: #57a9f6;
+        box-shadow: 0 0 0 3px rgba(61, 151, 237, .2), 0 7px 20px rgba(0, 0, 0, .24);
+      }
+
+      #map .map-mode-controls button:disabled {
+        opacity: .75;
+        cursor: progress;
+      }
+
+      #map .map-mode-controls button[hidden] {
+        display: none !important;
+      }
+
+      #map .map-mode-controls .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        clip-path: inset(50%);
+      }
+
+      #map .heading-mode-toggle {
+        top: calc(50% - 23px);
+      }
+
+      #map .street-map-toggle {
+        top: calc(50% + 23px);
+      }
+
+      #map .settings-toggle {
+        top: calc(50% + 69px);
+      }
+
+      #map .reset-view-toggle {
+        top: calc(50% + 115px);
+      }
+
+      .connected-route-waypoint-tooltip {
+        padding: 5px 8px;
+        border: 1px solid rgba(255, 255, 255, .72);
+        border-radius: 7px;
+        color: #f7fff9;
+        background: rgba(29, 111, 63, .96);
+        font: 700 .68rem "Segoe UI", Arial, sans-serif;
+      }
+
+      .connected-route-waypoint-tooltip::before {
+        border-top-color: rgba(255, 255, 255, .72);
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .aircraft-photo-frame img {
           transition: none;
@@ -4524,14 +4628,6 @@
           <strong data-active-pilots>—</strong>
           <span class="pilot-count-caption">pilots online</span>
         </div>
-        <button class="atc-toggle" type="button" aria-pressed="false">ATC view</button>
-        <button class="globe-view-toggle" type="button" aria-label="Switch to 3D globe" aria-pressed="false" data-globe-view-toggle>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
-            <path d="M3.5 12h17M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" stroke="currentColor" stroke-width="1.2" />
-          </svg>
-          <span data-globe-view-label>3D Globe</span>
-        </button>
         <a
           class="connected-share-link"
           href="https://www.tampermonkey.net/"
@@ -4548,6 +4644,14 @@
           data-connected-share-link
           hidden
         >Install GeoFS script</a>
+      </div>
+      <div class="map-mode-controls" role="group" aria-label="Map display modes">
+        <button class="globe-view-toggle" type="button" aria-label="Switch to 3D globe" title="3D globe" aria-pressed="false" data-globe-view-toggle>
+          <span class="visually-hidden" data-globe-view-label>3D Globe</span>
+        </button>
+        <button class="atc-toggle" type="button" aria-label="ATC view" title="ATC view" aria-pressed="false">
+          <span class="visually-hidden">ATC view</span>
+        </button>
       </div>
       <div class="globe-3d-container" data-globe-3d aria-label="3D globe with live aircraft">
         <p class="globe-3d-status" role="status" aria-live="polite" data-globe-status hidden></p>
@@ -4857,6 +4961,7 @@
       const siteNavLinks = [...document.querySelectorAll("[data-nav-page]")];
       const mapElement = document.querySelector("#map");
       const mapToolbar = document.querySelector(".map-toolbar");
+      const mapModeControls = document.querySelector(".map-mode-controls");
       const streetMapToggle = document.querySelector("[data-street-map-toggle]");
       const globeViewToggle = document.querySelector("[data-globe-view-toggle]");
       const globeViewLabel = globeViewToggle.querySelector("[data-globe-view-label]");
@@ -4969,6 +5074,10 @@
       const connectedAircraftLayer = L.layerGroup();
       const connectedAircraftMarkers = new Map();
       const connectedAircraftData = new Map();
+      const connectedRouteLayer = L.layerGroup().addTo(map);
+      const globeRouteEntities = [];
+      let renderedConnectedRouteSignature = "";
+      let renderedConnectedRouteMode = null;
       const airportControlLayer = L.layerGroup().addTo(map);
       const airportControlMarkers = new Map();
       const airportControllerDetails = new Map();
@@ -4980,6 +5089,29 @@
       const aircraftMarkers = new Map();
       const aircraftData = new Map();
       const aircraftTypeNames = new Map();
+
+      function normalizeConnectedRouteWaypoints(value) {
+        if (!Array.isArray(value)) return [];
+        const waypoints = [];
+        for (const [index, waypoint] of value.slice(0, 100).entries()) {
+          const latitude = Number(waypoint?.latitude);
+          const longitude = Number(waypoint?.longitude);
+          if (
+            !Number.isFinite(latitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            !Number.isFinite(longitude) ||
+            longitude < -180 ||
+            longitude > 180
+          ) continue;
+          const name = typeof waypoint.name === "string" && waypoint.name.trim()
+            ? waypoint.name.trim().slice(0, 32)
+            : `Waypoint ${index + 1}`;
+          waypoints.push({ name, latitude, longitude });
+        }
+        return waypoints;
+      }
+
       const globeAircraftModelsBaseUrl =
         "https://cdn.jsdelivr.net/gh/GoLocalNear/livetaiwan-aircraft-models@00d6a934afba5314e81d5b40a99f5aacdb51b953/models";
       const globeAircraftModelRules = [
@@ -5136,7 +5268,12 @@
           viewer.scene.screenSpaceCameraController.enableTranslate = false;
           globeClickHandler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
           globeClickHandler.setInputAction(event => {
-            const picked = viewer.scene.pick(event.position);
+            const pickedObjects = viewer.scene.drillPick(event.position);
+            const picked = pickedObjects.find(item => {
+              const properties = item?.id?.properties;
+              return properties?.source?.getValue(viewer.clock.currentTime) === activeMapMode &&
+                typeof properties?.aircraftId?.getValue(viewer.clock.currentTime) === "string";
+            }) || pickedObjects[0] || viewer.scene.pick(event.position);
             const entity = picked?.id;
             if (typeof entity?.id === "string" && entity.id.startsWith("airport-control:")) {
               const icao = entity.id.slice("airport-control:".length);
@@ -5150,6 +5287,18 @@
             }
             const metadata = entity?.properties;
             if (!metadata) return;
+            const routeAircraftId = metadata.routeAircraftId?.getValue(viewer.clock.currentTime);
+            if (typeof routeAircraftId === "string") {
+              const waypointIndex = metadata.routeWaypointIndex?.getValue(viewer.clock.currentTime);
+              const waypointName = metadata.routeWaypointName?.getValue(viewer.clock.currentTime);
+              const aircraft = connectedAircraftData.get(routeAircraftId);
+              setGlobeStatus(
+                Number.isInteger(waypointIndex)
+                  ? `${aircraft?.callsign || "Flight route"} · ${waypointName || `Waypoint ${waypointIndex + 1}`}`
+                  : `Route for ${aircraft?.callsign || "selected flight"}`
+              );
+              return;
+            }
             const source = metadata.source?.getValue(viewer.clock.currentTime);
             const id = metadata.aircraftId?.getValue(viewer.clock.currentTime);
             if (source !== activeMapMode || typeof id !== "string") return;
@@ -5441,6 +5590,123 @@
         globeViewer.scene.requestRender();
       }
 
+      function clearConnectedRouteOverlay() {
+        connectedRouteLayer.clearLayers();
+        if (globeViewer && !globeViewer.isDestroyed()) {
+          for (const entity of globeRouteEntities) globeViewer.entities.remove(entity);
+          globeViewer.scene.requestRender();
+        }
+        globeRouteEntities.length = 0;
+        renderedConnectedRouteSignature = "";
+        renderedConnectedRouteMode = null;
+      }
+
+      function syncSelectedConnectedRoute() {
+        const aircraft = activeMapMode === "connected" && selectedConnectedAircraftId !== null
+          ? connectedAircraftData.get(selectedConnectedAircraftId)
+          : null;
+        const waypoints = normalizeConnectedRouteWaypoints(aircraft?.routeWaypoints);
+        if (!aircraft || waypoints.length < 2) {
+          clearConnectedRouteOverlay();
+          return;
+        }
+
+        const mode = is3dView ? "3d" : "2d";
+        const signature = `${aircraft.id}:${JSON.stringify(waypoints)}`;
+        if (
+          signature === renderedConnectedRouteSignature &&
+          mode === renderedConnectedRouteMode
+        ) return;
+        clearConnectedRouteOverlay();
+
+        if (mode === "3d" && globeViewer && !globeViewer.isDestroyed()) {
+          const Cesium = globalThis.Cesium;
+          const routeProperties = { routeAircraftId: aircraft.id };
+          const positions = Cesium.Cartesian3.fromDegreesArrayHeights(
+            waypoints.flatMap(waypoint => [waypoint.longitude, waypoint.latitude, 1800])
+          );
+          globeRouteEntities.push(globeViewer.entities.add({
+            id: `connected-route:${aircraft.id}:line`,
+            name: `Route for ${aircraft.callsign}`,
+            properties: routeProperties,
+            polyline: {
+              positions,
+              width: 4,
+              material: Cesium.Color.fromCssColorString("#a855f7"),
+              arcType: Cesium.ArcType.GEODESIC
+            }
+          }));
+          waypoints.forEach((waypoint, index) => {
+            globeRouteEntities.push(globeViewer.entities.add({
+              id: `connected-route:${aircraft.id}:waypoint:${index}`,
+              name: `${index + 1}. ${waypoint.name}`,
+              properties: {
+                routeAircraftId: aircraft.id,
+                routeWaypointIndex: index,
+                routeWaypointName: waypoint.name
+              },
+              position: Cesium.Cartesian3.fromDegrees(
+                waypoint.longitude,
+                waypoint.latitude,
+                1800
+              ),
+              point: {
+                pixelSize: 10,
+                color: Cesium.Color.fromCssColorString("#43e878"),
+                outlineColor: Cesium.Color.WHITE,
+                outlineWidth: 2,
+                disableDepthTestDistance: Number.POSITIVE_INFINITY
+              },
+              label: {
+                text: `${index + 1} · ${waypoint.name}`,
+                font: "12px Arial",
+                fillColor: Cesium.Color.WHITE,
+                outlineColor: Cesium.Color.fromCssColorString("#17202b"),
+                outlineWidth: 3,
+                style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                pixelOffset: new Cesium.Cartesian2(0, -16),
+                disableDepthTestDistance: Number.POSITIVE_INFINITY
+              }
+            }));
+          });
+          globeViewer.scene.requestRender();
+        } else {
+          const positions = waypoints.map(waypoint => [
+            waypoint.latitude,
+            waypoint.longitude
+          ]);
+          L.polyline(positions, {
+            color: "#a855f7",
+            weight: 4,
+            opacity: .94,
+            lineCap: "round",
+            lineJoin: "round",
+            interactive: false
+          }).addTo(connectedRouteLayer);
+          waypoints.forEach((waypoint, index) => {
+            const label = document.createElement("span");
+            label.textContent = `${index + 1}. ${waypoint.name}`;
+            L.circleMarker([waypoint.latitude, waypoint.longitude], {
+              radius: 5,
+              color: "#fff",
+              weight: 2,
+              fillColor: "#43e878",
+              fillOpacity: 1,
+              interactive: false
+            })
+              .bindTooltip(label, {
+                className: "connected-route-waypoint-tooltip",
+                direction: "top",
+                offset: [0, -5]
+              })
+              .addTo(connectedRouteLayer);
+          });
+        }
+
+        renderedConnectedRouteSignature = signature;
+        renderedConnectedRouteMode = mode;
+      }
+
       let airportControllerRefreshInFlight = false;
       let airportControllerRefreshErrorLogged = false;
       async function refreshAirportControllers() {
@@ -5578,10 +5844,12 @@
             mapElement.classList.add("globe-3d-view");
             globeViewLabel.textContent = "2D Map";
             globeViewToggle.setAttribute("aria-label", "Switch to 2D map");
+            globeViewToggle.title = "Switch to 2D map";
             globeViewToggle.setAttribute("aria-pressed", "true");
             globeViewer.resize();
             syncGlobeAircraft();
             syncGlobeAirportControllers();
+            syncSelectedConnectedRoute();
             if (globeTrackedAircraftId === null) {
               globeViewer.camera.flyTo({
                 destination: globalThis.Cesium.Cartesian3.fromDegrees(0, 15, 20_000_000),
@@ -5604,7 +5872,9 @@
             mapElement.classList.remove("globe-3d-view");
             globeViewLabel.textContent = "3D Globe";
             globeViewToggle.setAttribute("aria-label", "Switch to 3D globe");
+            globeViewToggle.title = "3D globe";
             globeViewToggle.setAttribute("aria-pressed", "false");
+            syncSelectedConnectedRoute();
             setGlobeStatus(`3D view unavailable: ${error.message}`);
           } finally {
             globeViewToggle.disabled = false;
@@ -5617,6 +5887,7 @@
         mapElement.classList.remove("globe-3d-view");
         globeViewLabel.textContent = "3D Globe";
         globeViewToggle.setAttribute("aria-label", "Switch to 3D globe");
+        globeViewToggle.title = "3D globe";
         globeViewToggle.setAttribute("aria-pressed", "false");
         if (globeViewer) globeViewer.trackedEntity = undefined;
         if (globeViewer) {
@@ -5627,6 +5898,7 @@
         setGlobeStatus("", false);
         map.invalidateSize({ pan: false });
         renderAircraftMarkers();
+        syncSelectedConnectedRoute();
       }
       const atcLabelCanvas = document.createElement("canvas");
       atcLabelCanvas.className = "atc-label-canvas";
@@ -5762,6 +6034,7 @@
         };
         activeMapMode = mode;
         syncMapModeControls();
+        syncSelectedConnectedRoute();
         const view = mapModeViews[mode];
         map.setView(view?.center ?? [20, 0], view?.zoom ?? 2, { animate: true });
         renderAircraftMarkers();
@@ -6214,7 +6487,7 @@
           const client = getConnectedMapClient();
           await ensureConnectedMapSession(client);
           const freshSince = new Date(Date.now() - 45_000).toISOString();
-          const optionalColumns = new Set(["heading", "aircraft_type_id"]);
+          const optionalColumns = new Set(["heading", "aircraft_type_id", "route_waypoints"]);
           let result;
           while (true) {
             const columns = [
@@ -6245,9 +6518,14 @@
             if (!missingColumns.length) throw result.error;
             for (const column of missingColumns) {
               optionalColumns.delete(column);
+              const feature = {
+                heading: "true heading",
+                aircraft_type_id: "matching 3D models",
+                route_waypoints: "GeoFS flight-plan routes"
+              }[column];
               console.warn(
                 `Connected aircraft ${column} is not in the Supabase table yet. ` +
-                "Run the latest FlightRadar360 setup SQL to enable true heading and matching 3D models."
+                `Run the latest FlightRadar360 setup SQL to enable ${feature}.`
               );
             }
           }
@@ -6282,6 +6560,7 @@
               aircraftTypeId: typeof aircraft.aircraft_type_id === "string"
                 ? aircraft.aircraft_type_id
                 : null,
+              routeWaypoints: normalizeConnectedRouteWaypoints(aircraft.route_waypoints),
               latitude: aircraft.latitude,
               longitude: aircraft.longitude,
               heading: Number.isFinite(aircraft.heading) ? aircraft.heading : null,
@@ -6339,6 +6618,7 @@
             connectedAircraftData.delete(userId);
             if (selectedConnectedAircraftId === userId) selectedConnectedAircraftId = null;
           }
+          syncSelectedConnectedRoute();
           syncGlobeAircraft();
           updateFlightDetailsPanel();
           if (settings.followSelectedFlight && selectedConnectedAircraftId !== null) {
@@ -6367,6 +6647,7 @@
       }
 
       L.DomEvent.disableClickPropagation(mapToolbar);
+      L.DomEvent.disableClickPropagation(mapModeControls);
       L.DomEvent.disableClickPropagation(searchContainer);
       L.DomEvent.disableScrollPropagation(searchContainer);
       connectedShareLinks.forEach(link => L.DomEvent.disableClickPropagation(link));
@@ -6460,6 +6741,7 @@
               connectedAircraftData.delete(userId);
               if (selectedConnectedAircraftId === userId) selectedConnectedAircraftId = null;
             }
+            syncSelectedConnectedRoute();
             updateFlightDetailsPanel();
             if (activeMapMode === "connected") void refreshConnectedAircraft();
             break;
@@ -7082,6 +7364,7 @@
       function selectAircraft(id) {
         if (!aircraftData.has(id)) return;
         selectedConnectedAircraftId = null;
+        syncSelectedConnectedRoute();
         selectedAircraftId = id;
         trackedAircraftId = id;
         renderAircraftMarkers();
@@ -7107,6 +7390,7 @@
             ));
           }
         }
+        syncSelectedConnectedRoute();
         updateFlightDetailsPanel();
         syncGlobeAircraft();
         if (settings.followSelectedFlight) {
@@ -7123,6 +7407,7 @@
             const aircraft = connectedAircraftData.get(userId);
             if (aircraft) marker.setIcon(createAircraftIcon(aircraft));
           }
+          syncSelectedConnectedRoute();
           updateFlightDetailsPanel();
           syncGlobeAircraft();
           return;

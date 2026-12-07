@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         FlightRadar360 GeoFS Flight Details
 // @namespace    https://flightradar360.github.io/
-// @version      1.9.0
-// @description  Installing opts you into publicly sharing your live GeoFS position and flight details on the FlightRadar360 Connected Users map. You can stop sharing at any time.
+// @version      2.0.0
+// @description  Installing opts you into publicly sharing your live GeoFS position, flight details, and flight-plan route on the FlightRadar360 Connected Users map. You can stop sharing at any time.
 // @homepageURL  https://flightradar360.github.io/
 // @downloadURL  https://flightradar360.github.io/tampermonkey/flightradar360-geofs.user.js
 // @updateURL    https://flightradar360.github.io/tampermonkey/flightradar360-geofs.user.js
@@ -489,20 +489,26 @@
     let result = await sharingClient
       .from("connected_aircraft")
       .upsert(flightData, { onConflict: "user_id" });
-    if (
-      result.error &&
-      /aircraft_type_id.*(?:does not exist|not found|schema cache)|(?:could not find|unknown).*aircraft_type_id/i.test(
-        result.error.message
-      )
-    ) {
+    for (const column of ["route_waypoints", "aircraft_type_id"]) {
+      const missingColumn = result.error &&
+        new RegExp(
+          `${column}.*(?:does not exist|not found|schema cache)|(?:could not find|unknown).*${column}`,
+          "i"
+        ).test(result.error.message);
+      if (!missingColumn) continue;
+
+      const feature = column === "route_waypoints"
+        ? "GeoFS flight-plan routes"
+        : "matching 3D models";
       console.warn(
-        "Connected aircraft type is not in the Supabase table yet. " +
-        "Run the latest FlightRadar360 setup SQL to enable matching 3D models."
+        `Connected aircraft ${column} is not in the Supabase table yet. ` +
+        `Run the latest FlightRadar360 setup SQL to enable ${feature}.`
       );
-      const { aircraft_type_id, ...legacyFlightData } = flightData;
+      const compatibleFlightData = { ...flightData };
+      delete compatibleFlightData[column];
       result = await sharingClient
         .from("connected_aircraft")
-        .upsert(legacyFlightData, { onConflict: "user_id" });
+        .upsert(compatibleFlightData, { onConflict: "user_id" });
     }
 
     if (result.error && isRowSecurityError(result.error)) {
@@ -571,6 +577,7 @@
         longitude,
         heading,
         aircraft_type_id: aircraftTypeId == null ? null : String(aircraftTypeId),
+        route_waypoints: readFlightPlanWaypoints(),
         altitude_m: Number.isFinite(altitude) ? altitude : null,
         updated_at: new Date().toISOString()
       };
@@ -693,6 +700,33 @@
       departure: getWaypointIcao(departure),
       arrival: getWaypointIcao(arrival)
     };
+  }
+
+  function readFlightPlanWaypoints() {
+    const waypoints = unsafeWindow.geofs?.flightPlan?.waypointArray;
+    if (!Array.isArray(waypoints)) return [];
+    return waypoints.slice(0, 100).flatMap((waypoint, index) => {
+      const latitude = Number(waypoint?.lat);
+      const longitude = Number(waypoint?.lon);
+      if (
+        !waypoint ||
+        typeof waypoint !== "object" ||
+        waypoint.valid === false ||
+        !Number.isFinite(latitude) ||
+        latitude < -90 ||
+        latitude > 90 ||
+        !Number.isFinite(longitude) ||
+        longitude < -180 ||
+        longitude > 180
+      ) return [];
+      const rawName = getWaypointIcao(waypoint) ||
+        (typeof waypoint.ident === "string" ? waypoint.ident.trim() : "");
+      return [{
+        name: (rawName || `Waypoint ${index + 1}`).slice(0, 32),
+        latitude,
+        longitude
+      }];
+    });
   }
 
   function syncAirportsFromFlightPlan() {

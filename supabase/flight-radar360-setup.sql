@@ -8,6 +8,12 @@ create table if not exists public.connected_aircraft (
   longitude double precision not null check (longitude between -180 and 180),
   heading double precision check (heading is null or heading >= 0 and heading < 360),
   aircraft_type_id text check (aircraft_type_id is null or aircraft_type_id ~ '^[0-9]{1,6}$'),
+  route_waypoints jsonb not null default '[]'::jsonb check (
+    case jsonb_typeof(route_waypoints)
+      when 'array' then jsonb_array_length(route_waypoints) <= 100
+      else false
+    end
+  ),
   altitude_m double precision check (altitude_m is null or altitude_m between -1000 and 100000),
   updated_at timestamptz not null default now()
 );
@@ -19,6 +25,15 @@ alter table public.connected_aircraft
 alter table public.connected_aircraft
   add column if not exists aircraft_type_id text
   check (aircraft_type_id is null or aircraft_type_id ~ '^[0-9]{1,6}$');
+
+alter table public.connected_aircraft
+  add column if not exists route_waypoints jsonb not null default '[]'::jsonb
+  check (
+    case jsonb_typeof(route_waypoints)
+      when 'array' then jsonb_array_length(route_waypoints) <= 100
+      else false
+    end
+  );
 
 alter table public.connected_aircraft enable row level security;
 

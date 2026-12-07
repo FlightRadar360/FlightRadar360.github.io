@@ -11,7 +11,7 @@ The website starts Discord sign-in through Supabase with the `identify` scope. S
 
 ## Enable dashboard statistics
 
-Run the updated [`flight-radar360-setup.sql`](./flight-radar360-setup.sql) in the Supabase SQL Editor. It is safe to rerun alongside the connected-aircraft setup. It adds per-account activity records and a rate-limited function for recording approved site events. Row-level security lets members read only their own activity; anonymous users cannot write or read dashboard stats.
+Run the updated [`flight-radar360-setup.sql`](./flight-radar360-setup.sql) in the Supabase SQL Editor. It is safe to rerun alongside the connected-aircraft setup. It adds per-account activity records and a rate-limited function for recording approved site events. The connected-aircraft table also stores up to 100 GeoFS flight-plan waypoints per pilot so selected flights can display their route. Row-level security lets members read only their own activity; anonymous users cannot write or read dashboard stats.
 
 The dashboard derives its counts from recorded events: account creation date, radar opens, Connected Users map opens, and active map minutes. Events start accumulating after the updated site is deployed and the SQL is applied; there are no seeded or sample counts.
 
